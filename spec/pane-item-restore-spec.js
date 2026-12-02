@@ -60,6 +60,45 @@ describe("GitHub pane item restoration", () => {
     expect(document.activeElement).toBe(focused);
   });
 
+  for (const runtimeLoaded of [false, true]) {
+    it(`replaces a deferred GitHub renderer failure with an error (runtime loaded: ${runtimeLoaded})`, async () => {
+      let paint;
+      const schedule = spyOn(lumine.views, "afterNextPaint").and.callFake((callback) => {
+        paint = callback;
+        return new Disposable();
+      });
+      const pack = await lumine.packages.startPackage(PACKAGE_PATH);
+      if (runtimeLoaded) expect(pack.mainModule.controller).toBeUndefined();
+      const { default: GitHubPackage } = requireCurrent("../lib/github-package");
+      spyOn(GitHubPackage.prototype, "rerender").and.throwError("GitHub renderer failed");
+      const notify = spyOn(lumine.notifications, "addError");
+      const target = lumine.workspace.getElement();
+      await lumine.commands.dispatch(target, "github-panel:toggle");
+      const pane = lumine.workspace.paneForURI(GITHUB_URI);
+      const item = pane.itemForURI(GITHUB_URI);
+
+      paint();
+      expect(await item.whenHydrated()).toBeNull();
+      expect(pane.getActiveItem()).toBe(item);
+      expect(item.getElement().querySelector(".dock-loading")).toBeNull();
+      expect(item.getElement().querySelector("[role=status]").textContent).toBe(
+        "Unable to load GitHub.",
+      );
+      expect(notify).toHaveBeenCalledOnceWith("Unable to load GitHub.", {
+        detail: "GitHub renderer failed",
+      });
+
+      await pane.destroyItem(item, true);
+      await lumine.commands.dispatch(target, "github-panel:toggle");
+      const reopened = pane.itemForURI(GITHUB_URI);
+      expect(await reopened.whenHydrated()).toBeNull();
+      expect(reopened.getElement().querySelector("[role=status]").textContent).toBe(
+        "Unable to load GitHub.",
+      );
+      expect(schedule).toHaveBeenCalledTimes(1);
+    });
+  }
+
   it("cancels the deferred runtime and removes the lightweight tab on deactivation", async () => {
     const lease = new Disposable();
     const cancel = spyOn(lease, "dispose").and.callThrough();

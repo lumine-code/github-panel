@@ -3,13 +3,14 @@ import { createRequire } from "node:module";
 import { h, createViewHost, flushViews } from "./helpers/etch.js";
 import ReviewsContainer from "../lib/containers/reviews-container.js";
 import LoadingView from "../lib/views/loading-view.js";
+import { UNAUTHENTICATED } from "../lib/shared/token-status.js";
 import { checkoutStates } from "../lib/controllers/pr-checkout-controller.js";
 
 const require = createRequire(import.meta.url);
 
 it("uses the Reviews loader until both initial comments and the patch are ready", () => {
-  const container = Object.create(ReviewsContainer.prototype);
-  container.props = { environment: {} };
+  spyOn(ReviewsContainer.prototype, "initialize").and.stub();
+  const container = new ReviewsContainer({ environment: {}, endpoint: {} });
   const presented = {};
   spyOn(container, "renderWithResult").and.returnValue(presented);
   const props = { repository: { pullRequest: {} } };
@@ -27,6 +28,14 @@ it("uses the Reviews loader until both initial comments and the patch are ready"
   expect(container.renderWithResult).not.toHaveBeenCalled();
   expect(render({ loading: false, patchPending: false })).toBe(presented);
   expect(render({ loading: true, patchPending: false })).toBe(presented);
+
+  container.renderWithToken(UNAUTHENTICATED);
+  container.renderWithToken("credential");
+  expect(render({ loading: true, patchPending: false }).tag).toBe(LoadingView);
+  expect(render({ loading: false, patchPending: false })).toBe(presented);
+  container.renderWithToken("another-credential");
+  container.renderWithToken("credential");
+  expect(render({ loading: false, patchPending: true }).tag).toBe(LoadingView);
 });
 
 describe("native review thread ownership", () => {
