@@ -224,7 +224,7 @@ describe("GitHub pane item restoration", () => {
       expect(lumine.workspace.paneForItem(item)?.getContainer().getLocation()).toBe(location);
       expect(item.getHydratedView()).toBe(view);
     }
-    expect(restored[0].item.getElement().querySelector(".github-panel-Loader")).not.toBeNull();
+    expect(restored[0].item.getElement().querySelector(".dock-loading")).not.toBeNull();
 
     await flushViews(() => repositoryReady(null));
 

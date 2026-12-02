@@ -84,14 +84,14 @@ describe("GitHub tab initial presentation", () => {
     });
     jasmine.attachToDOM(item.element);
     await flushViews(async () => {});
-    return item.element.querySelector(".github-panel-GitHubTabItem-loading .github-panel-Spinner");
+    return item.element.querySelector(".github-panel-GitHubTabItem-loading .dock-loading-icon");
   }
 
   function expectLoading(spinner) {
     expect(item.element.getAttribute("aria-busy")).toBe("true");
     expect(item.element.querySelector(".github-panel-GitHubTabItem-content").hidden).toBe(true);
     expect(
-      item.element.querySelector(".github-panel-GitHubTabItem-loading .github-panel-Spinner"),
+      item.element.querySelector(".github-panel-GitHubTabItem-loading .dock-loading-icon"),
     ).toBe(spinner);
   }
 
@@ -203,13 +203,13 @@ describe("GitHub tab initial presentation", () => {
     expect(previous.destroyed).toBe(true);
     expect(item.element.getAttribute("aria-busy")).toBe("false");
     expect(item.element.querySelector(".github-panel-GitHubTabItem-content").hidden).toBe(false);
-    expect(item.element.querySelector(".github-panel-Loader")).toBeNull();
+    expect(item.element.querySelector(".dock-loading")).toBeNull();
     expect(item.element.querySelectorAll(".github-panel-Accordion").length).toBe(2);
     expect(item.element.querySelector(".github-panel-Project-avatar").title).toBe("@user");
 
     await flushViews(async () => {});
     expect(repository.getRemotes).toHaveBeenCalledTimes(2);
-    expect(item.element.querySelector(".github-panel-Loader")).toBeNull();
+    expect(item.element.querySelector(".dock-loading")).toBeNull();
     token.resolve("token");
     remotes.resolve(new RemoteSet([new Remote("origin", "https://github.com/owner/repo.git")]));
     await answer("githubTabHeaderContainerQuery", {
@@ -219,7 +219,7 @@ describe("GitHub tab initial presentation", () => {
     await answer("issueishSearchContainerQuery", search);
     await answer("currentPullRequestContainerQuery", current);
     expect(item.element.querySelector(".github-panel-Project-avatar").title).toBe("@refreshed");
-    expect(item.element.querySelector(".github-panel-Loader")).toBeNull();
+    expect(item.element.querySelector(".dock-loading")).toBeNull();
   });
 
   it("keeps initial loading when reopening an incomplete or invalidated presentation", async () => {
@@ -232,7 +232,7 @@ describe("GitHub tab initial presentation", () => {
     await item.destroy();
     item = new GitHubTabItem(props);
     expect(item.element.getAttribute("aria-busy")).toBe("true");
-    expect(item.element.querySelector(".github-panel-Loader")).not.toBeNull();
+    expect(item.element.querySelector(".dock-loading")).not.toBeNull();
     await answer("githubTabHeaderContainerQuery", viewer);
     await globalThis.conditionPromise(() => item.element.getAttribute("aria-busy") === "false");
 
