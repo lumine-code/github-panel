@@ -70,6 +70,34 @@ describe("GitHub review pane URI working-directory spelling", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   }
 
+  it("reveals and reuses a Reviews tab in the same call without changing focus", async () => {
+    jasmine.attachToDOM(lumine.views.getView(lumine.workspace));
+    const editor = await lumine.workspace.open();
+    lumine.views.getView(editor).focus();
+    const focused = document.activeElement;
+    const { default: ReviewsItem } = requireCurrent(path.join(pack.path, "lib/items/reviews-item"));
+    const uri = ReviewsItem.buildURI({
+      host: "github.com",
+      owner: "owned",
+      repo: "fixture",
+      number: 1,
+      workdir: scratch,
+    });
+    const open = spyOn(lumine.workspace, "open").and.callThrough();
+    const item = ReviewsItem.reveal(lumine.workspace, uri);
+    const pane = lumine.workspace.paneForItem(item);
+    const dock = lumine.workspace.paneContainerForItem(item);
+
+    expect(pane.getActiveItem()).toBe(item);
+    expect(dock.isVisible()).toBeTrue();
+    expect(document.activeElement).toBe(focused);
+    expect(open).not.toHaveBeenCalled();
+    dock.hide();
+    expect(ReviewsItem.reveal(lumine.workspace, uri)).toBe(item);
+    expect(dock.isVisible()).toBeTrue();
+    expect(document.activeElement).toBe(focused);
+  });
+
   it("opens a repository whose name contains a literal percent character", async () => {
     await openReviews("percent%project");
   });

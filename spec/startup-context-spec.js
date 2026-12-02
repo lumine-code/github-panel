@@ -101,7 +101,7 @@ describe("GitHub initial repository context", () => {
     await globalThis.conditionPromise(() => open.calls.count() === 1);
 
     expect(main.startupContextPending).toBe(false);
-    await globalThis.conditionPromise(() => main.controller.props.startupContextPending === false);
+    await globalThis.conditionPromise(() => main.controller?.props.startupContextPending === false);
   });
 
   it("includes a newer active directory selected while discovery is pending", async () => {

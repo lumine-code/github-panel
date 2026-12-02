@@ -23,6 +23,59 @@ describe("GitHub pane item restoration", () => {
       await lumine.packages.unloadPackage(PACKAGE_NAME);
   });
 
+  it("shows a lightweight GitHub tab before the deferred package and renderer run", async () => {
+    let paint;
+    spyOn(lumine.views, "afterNextPaint").and.callFake((callback) => {
+      paint = callback;
+      return new Disposable(() => {
+        if (paint === callback) paint = null;
+      });
+    });
+    await lumine.packages.startPackage(PACKAGE_PATH);
+    const editor = await lumine.workspace.open();
+    lumine.views.getView(editor).focus();
+    const focused = document.activeElement;
+    const target = lumine.workspace.getElement();
+    const dispatch = lumine.commands.dispatch(target, "github-panel:toggle");
+
+    const pane = lumine.workspace.paneForURI(GITHUB_URI);
+    const item = pane.itemForURI(GITHUB_URI);
+    expect(pane.getActiveItem()).toBe(item);
+    expect(lumine.workspace.paneContainerForItem(item).isVisible()).toBeTrue();
+    expect(item.getElement().querySelector(".dock-loading")?.textContent).toBe("Loading GitHub…");
+    expect(item.isHydrated()).toBeFalse();
+    expect(document.activeElement).toBe(focused);
+    expect(lumine.views.afterNextPaint).toHaveBeenCalledTimes(1);
+
+    paint();
+    await item.whenHydrated();
+    await dispatch;
+    expect(item.isHydrated()).toBeTrue();
+    expect(lumine.workspace.paneForURI(GITHUB_URI).itemForURI(GITHUB_URI)).toBe(item);
+    expect(document.activeElement).toBe(focused);
+
+    await lumine.commands.dispatch(target, "github-panel:toggle-focus");
+    expect(item.getElement().contains(document.activeElement)).toBeTrue();
+    await lumine.commands.dispatch(target, "github-panel:toggle-focus");
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it("cancels the deferred runtime and removes the lightweight tab on deactivation", async () => {
+    const lease = new Disposable();
+    const cancel = spyOn(lease, "dispose").and.callThrough();
+    spyOn(lumine.views, "afterNextPaint").and.returnValue(lease);
+    await lumine.packages.startPackage(PACKAGE_PATH);
+    const dispatch = lumine.commands.dispatch(lumine.workspace.getElement(), "github-panel:toggle");
+    const item = lumine.workspace.paneForURI(GITHUB_URI).itemForURI(GITHUB_URI);
+    expect(item.isHydrated()).toBeFalse();
+
+    await lumine.packages.deactivatePackage(PACKAGE_NAME);
+    await dispatch;
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(item.isDestroyed()).toBeTrue();
+    expect(lumine.workspace.paneForURI(GITHUB_URI)).toBeUndefined();
+  });
+
   it("restores the GitHub panel before initial activation and hydrates the same item", async () => {
     spyOn(lumine.packages, "hasActivatedInitialPackages").and.returnValue(false);
     lumine.packages.loadPackage(PACKAGE_PATH);
@@ -125,6 +178,7 @@ describe("GitHub pane item restoration", () => {
     await globalThis.conditionPromise(() => lumine.workspace.paneForURI(GITHUB_URI));
 
     const item = lumine.workspace.paneForURI(GITHUB_URI).itemForURI(GITHUB_URI);
+    await item.whenHydrated();
     expect(item.isHydrated()).toBe(true);
     expect(item.isDestroyed()).toBe(false);
     expect(open).toHaveBeenCalledTimes(1);
@@ -212,7 +266,7 @@ describe("GitHub pane item restoration", () => {
     }
     await flushViews(() => {});
     const main = pack.mainModule;
-    for (const entry of restored) entry.view = entry.item.getHydratedView();
+    for (const entry of restored) entry.view = await entry.item.whenHydrated();
     expect(main.controller.repositoryObservation.isReady).toBe(true);
 
     context.workingDirectory = PACKAGE_PATH;

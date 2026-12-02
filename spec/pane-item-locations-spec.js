@@ -46,6 +46,24 @@ describe("GitHub pane item locations", () => {
     host.destroy();
   });
 
+  it("destroys a new Reviews host when the workspace declines to show it", () => {
+    const uri = ReviewsItem.buildURI({
+      host: "github.com",
+      owner: "owner",
+      repo: "repo",
+      number: 1,
+    });
+    const workspace = {
+      paneForURI: () => undefined,
+      paneForItem: () => undefined,
+      showDockItem: jasmine.createSpy("showDockItem"),
+    };
+    expect(ReviewsItem.reveal(workspace, uri)).toBeUndefined();
+    const host = workspace.showDockItem.calls.mostRecent().args[0];
+    expect(host.getURI()).toBe(uri);
+    expect(host.isDestroyed()).toBeTrue();
+  });
+
   it("provides serializable hosts for GitHub pane items", () => {
     const packageInstance = { controller: null };
     const factories = [

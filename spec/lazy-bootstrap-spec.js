@@ -17,10 +17,15 @@ describe("github-panel lazy bootstrap", () => {
       const api = require(${JSON.stringify(eventKit)});
       let runtimeLoads = 0, activations = 0, invocations = 0, connected = null, retireOnConnect = false;
       let repositorySetup = null, treeSelection = null;
+      const githubUri = 'lumine-github://dock-item/github';
+      const items = new Map();
+      let added, afterPaint;
+      const createHost = ({uri}) => ({ uri, getURI: () => uri });
       class Runtime {
         activate(context) {
           assert.equal(context.entryPointsRegistered, true);
           assert.equal(context.marker, 'context');
+          assert.equal(context.afterPaint, activations === 0);
           
           this.activated = true;
           activations++;
@@ -52,11 +57,20 @@ describe("github-panel lazy bootstrap", () => {
         if(request === './github-package') { runtimeLoads++; return Runtime; }
         if(request === '@lumine-code/etch') return {setScheduler() {}};
         if(request === './diff-service') return {setDiffService(service) {connected = service;}};
+        if(request === './items/dock-pane-items') return {
+          GITHUB_TAB_URI: githubUri,
+          createGitHubPaneItem: createHost,
+          createReviewsPaneItem: createHost,
+          isGithubPaneItem: item => item.uri.startsWith('lumine-github://'),
+        };
         return originalLoad.call(this, request, ...args);
       };
       let commands, opener, registrations = 0;
       global.lumine = {
-        views: {}, config: {get: () => false},
+        views: {afterNextPaint(callback) {
+          afterPaint = callback;
+          return new api.Disposable(() => { if (afterPaint === callback) afterPaint = null; });
+        }}, config: {get: () => false},
         repositories: { getActiveRepositoryContext: () => ({workingDirectory: 'current', pinned: true}) },
         window: {confirm() {}, getInitialPaths() {}},
         getConfigDirPath: () => '/unused',
@@ -64,7 +78,18 @@ describe("github-panel lazy bootstrap", () => {
           commands = entries; registrations++;
           return new api.Disposable(() => registrations--);
         }},
-        workspace: {addOpener(handler) {opener = handler; return new api.Disposable(() => { if (opener === handler) opener = null; });}},
+        workspace: {
+          getPaneItems: () => [...items.values()],
+          paneForURI: uri => items.has(uri) ? {itemForURI: key => items.get(key)} : null,
+          paneForItem: item => items.get(item.uri) === item ? {} : null,
+          onDidAddPaneItem(handler) { added = handler; return new api.Disposable(() => { added = null; }); },
+          showDockItem(item) {
+            items.set(item.uri, item);
+            added({item});
+            return item;
+          },
+          addOpener(handler) {opener = handler; return new api.Disposable(() => { if (opener === handler) opener = null; });},
+        },
       };
       const main = require(${JSON.stringify(path.join(root, "lib/index.js"))});
       assert.equal(main.__esModule, undefined);
@@ -82,12 +107,20 @@ describe("github-panel lazy bootstrap", () => {
       assert.equal(typeof commands['github-panel:publish-repository'].didDispatch, 'function');
       assert.equal(opener('file:///unrelated.txt'), undefined);
       assert.equal(runtimeLoads, 0);
+      const coldPanel = commands['github-panel:toggle']();
+      assert.equal(coldPanel.uri, githubUri);
+      assert.equal(items.get(githubUri), coldPanel);
+      assert.equal(runtimeLoads, 0);
+      assert.equal(typeof afterPaint, 'function');
+      afterPaint();
+      assert.equal(runtimeLoads, 1);
+      assert.equal(activations, 1);
       const issueUri = 'lumine-github://issueish/github.com/lumine-code/lumine/1?workdir=';
       assert.deepEqual(opener(issueUri), {kind: 'issueish', uri: issueUri});
       assert.equal(runtimeLoads, 1);
       assert.equal(activations, 1);
       const reviewsUri = 'lumine-github://reviews/github.com/lumine-code/lumine/1?workdir=';
-      assert.deepEqual(opener(reviewsUri), {kind: 'reviews', uri: reviewsUri});
+      assert.equal(opener(reviewsUri).uri, reviewsUri);
       assert.equal(activations, 1);
       
       assert.equal(commands['github-panel:show-rate-limit'].description.length > 0, true);
@@ -102,6 +135,7 @@ describe("github-panel lazy bootstrap", () => {
       setupLease.dispose(); selectionLease.dispose();
       assert.equal(repositorySetup, null);
       assert.equal(treeSelection, null);
+      items.clear();
       retireOnConnect = true; main.consumeDiff({marker: 'retired'}); assert.equal(connected, null); retireOnConnect = false;
       (async () => {
         await main.deactivate();
