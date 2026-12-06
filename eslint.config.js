@@ -75,7 +75,6 @@ module.exports = [
   {
     ignores: [
       "node_modules/**",
-      ".dev/**",
       // Operation texts extracted from the schema by scripts/extract-queries.js.
       "lib/graphql/queries.js",
       "demo/**",
