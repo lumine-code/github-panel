@@ -19,7 +19,7 @@ describe("github-panel lazy bootstrap", () => {
       let repositorySetup = null, treeSelection = null;
       const githubUri = 'lumine-github://dock-item/github';
       const items = new Map();
-      let added, afterPaint;
+      let added, afterPaint, scans = 0;
       const createHost = ({uri}) => ({ uri, getURI: () => uri });
       class Runtime {
         activate(context) {
@@ -58,10 +58,9 @@ describe("github-panel lazy bootstrap", () => {
         if(request === '@lumine-code/etch') return {setScheduler() {}};
         if(request === './diff-service') return {setDiffService(service) {connected = service;}};
         if(request === './items/dock-pane-items') return {
-          GITHUB_TAB_URI: githubUri,
+          ...originalLoad.call(this, request, ...args),
           createGitHubPaneItem: createHost,
           createReviewsPaneItem: createHost,
-          isGithubPaneItem: item => item.uri.startsWith('lumine-github://'),
         };
         return originalLoad.call(this, request, ...args);
       };
@@ -79,8 +78,8 @@ describe("github-panel lazy bootstrap", () => {
           return new api.Disposable(() => registrations--);
         }},
         workspace: {
-          getPaneItems: () => [...items.values()],
-          paneForURI: uri => items.has(uri) ? {itemForURI: key => items.get(key)} : null,
+          getPaneItems() { scans++; return [...items.values()]; },
+          getPaneItemForURI: uri => items.get(uri),
           paneForItem: item => items.get(item.uri) === item ? {} : null,
           onDidAddPaneItem(handler) { added = handler; return new api.Disposable(() => { added = null; }); },
           showDockItem(item) {
@@ -107,12 +106,14 @@ describe("github-panel lazy bootstrap", () => {
       assert.equal(typeof commands['github-panel:publish-repository'].didDispatch, 'function');
       assert.equal(opener('file:///unrelated.txt'), undefined);
       assert.equal(runtimeLoads, 0);
+      const beforeToggle = scans;
       const coldPanel = commands['github-panel:toggle']();
       assert.equal(coldPanel.uri, githubUri);
       assert.equal(items.get(githubUri), coldPanel);
       assert.equal(runtimeLoads, 0);
       assert.equal(typeof afterPaint, 'function');
       afterPaint();
+      assert.equal(scans, beforeToggle);
       assert.equal(runtimeLoads, 1);
       assert.equal(activations, 1);
       const issueUri = 'lumine-github://issueish/github.com/lumine-code/lumine/1?workdir=';

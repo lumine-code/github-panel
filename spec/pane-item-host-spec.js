@@ -30,6 +30,41 @@ function createView() {
 }
 
 describe("GitHub PaneItemHost", () => {
+  it("indexes a restored URI through hydration and later issue navigation", () => {
+    const workspace = lumine.workspace;
+    const host = PaneItemHost.create("example", { uri: "example://restored" });
+    const events = new Emitter();
+    let uri = "example://resolved";
+    const changed = jasmine.createSpy("URI changed");
+    const title = jasmine.createSpy("title changed");
+    workspace.getCenter().getActivePane().addItem(host);
+    try {
+      host.onDidChangeURI(changed);
+      host.onDidChangeTitle(title);
+      host.hydrate({
+        ...createView(),
+        getURI: () => uri,
+        onDidChangeURI: (callback) => events.on("uri", callback),
+      });
+      expect(workspace.getPaneItemForURI("example://restored")).toBeUndefined();
+      expect(workspace.getPaneItemForURI(uri)).toBe(host);
+      expect(title).toHaveBeenCalledTimes(1);
+      uri = "example://next";
+      events.emit("uri");
+      events.emit("uri");
+      expect(changed.calls.allArgs()).toEqual([
+        [{ oldURI: "example://restored", newURI: "example://resolved" }],
+        [{ oldURI: "example://resolved", newURI: "example://next" }],
+      ]);
+      expect(workspace.getPaneItemForURI("example://resolved")).toBeUndefined();
+      expect(workspace.getPaneItemForURI(uri)).toBe(host);
+    } finally {
+      host.destroy();
+      events.dispose();
+    }
+    expect(workspace.getPaneItemForURI(uri)).toBeUndefined();
+  });
+
   it("copies current view state and forwards cancellation without requiring hydration", () => {
     const copies = [];
     const factory = jasmine.createSpy("copy factory").and.callFake(({ uri, deserialized }) => {

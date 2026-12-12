@@ -115,6 +115,18 @@ describe("GitHub pane item restoration", () => {
     expect(lumine.workspace.paneForURI(GITHUB_URI)).toBeUndefined();
   });
 
+  it("uses the remembered left dock for a cold focus command without a restored tab", async () => {
+    const workspace = lumine.workspace;
+    workspace.beginInitialDockRestore({ dockItemLocations: [[GITHUB_URI, "left"]] });
+    workspace.endInitialDockRestore();
+    await lumine.packages.startPackage(PACKAGE_PATH);
+    expect(workspace.getPaneItemForURI(GITHUB_URI)).toBeUndefined();
+    await lumine.commands.dispatch(workspace.getElement(), "github-panel:toggle-focus");
+    const item = workspace.getPaneItemForURI(GITHUB_URI);
+    expect(item.getDefaultLocation()).toBe("right");
+    expect(workspace.paneContainerForItem(item)).toBe(workspace.getLeftDock());
+  });
+
   it("restores the GitHub panel before initial activation and hydrates the same item", async () => {
     spyOn(lumine.packages, "hasActivatedInitialPackages").and.returnValue(false);
     lumine.packages.loadPackage(PACKAGE_PATH);

@@ -134,6 +134,9 @@ describe("GitHub repository observation ownership", () => {
       uri: issue.getURI(),
     });
     const firstURI = host.getURI();
+    const changed = jasmine.createSpy("issue URI changed");
+    lumine.workspace.getCenter().getActivePane().addItem(host);
+    host.onDidChangeURI(changed);
     host.hydrate(issue);
     issue.onTabSelected(IssueishDetailItem.tabs.FILES);
     await issue.switchToIssueish("next", "repo", 2);
@@ -141,8 +144,16 @@ describe("GitHub repository observation ownership", () => {
     expect(copy.getURI()).toContain("/next/repo/2?");
     expect(copy.getHydrationProps().initSelectedTab).toBe(IssueishDetailItem.tabs.FILES);
     expect(host.serialize().uri).toBe(copy.getURI());
+    expect(lumine.workspace.getPaneItemForURI(firstURI)).toBeUndefined();
+    expect(lumine.workspace.getPaneItemForURI(copy.getURI())).toBe(host);
     await issue.switchToIssueish("first", "repo", 1);
     expect(host.getURI()).toBe(firstURI);
+    expect(lumine.workspace.getPaneItemForURI(firstURI)).toBe(host);
+    expect(lumine.workspace.getPaneItemForURI(copy.getURI())).toBeUndefined();
+    expect(changed.calls.allArgs()).toEqual([
+      [{ oldURI: firstURI, newURI: copy.getURI() }],
+      [{ oldURI: copy.getURI(), newURI: firstURI }],
+    ]);
     expect(host.getPaneItemRevision()).toBeGreaterThan(0);
     copy.destroy();
     host.destroy();

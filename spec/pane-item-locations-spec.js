@@ -54,7 +54,7 @@ describe("GitHub pane item locations", () => {
       number: 1,
     });
     const workspace = {
-      paneForURI: () => undefined,
+      getPaneItemForURI: () => undefined,
       paneForItem: () => undefined,
       showDockItem: jasmine.createSpy("showDockItem"),
     };
@@ -62,6 +62,24 @@ describe("GitHub pane item locations", () => {
     const host = workspace.showDockItem.calls.mostRecent().args[0];
     expect(host.getURI()).toBe(uri);
     expect(host.isDestroyed()).toBeTrue();
+  });
+
+  it("reveals the existing review by its exact URI", () => {
+    const uri = ReviewsItem.buildURI({
+      host: "github.com",
+      owner: "owner",
+      repo: "repo",
+      number: 12,
+      workdir: "dir/with spaces",
+    });
+    const host = { getURI: () => uri };
+    const workspace = {
+      getPaneItemForURI: jasmine.createSpy("lookup").and.returnValue(host),
+      showDockItem: jasmine.createSpy("reveal").and.returnValue(host),
+    };
+    expect(ReviewsItem.reveal(workspace, uri)).toBe(host);
+    expect(workspace.getPaneItemForURI).toHaveBeenCalledOnceWith(uri);
+    expect(workspace.showDockItem).toHaveBeenCalledOnceWith(host);
   });
 
   it("provides serializable hosts for GitHub pane items", () => {
