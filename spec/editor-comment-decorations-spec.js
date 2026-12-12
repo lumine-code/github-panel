@@ -8,16 +8,17 @@ import { checkoutStates } from "../lib/controllers/pr-checkout-controller.js";
 import path from "node:path";
 
 describe("review comments positioned in an editor", () => {
-  it("requests positions only for commented files open in an eligible editor", () => {
-    const workdir = path.resolve("review-positions-worktree");
+  const workdir = path.resolve("review-positions-worktree");
+  const openPath = path.join(workdir, "src", "open.txt");
+  const opened = { comments: [{ path: "src/open.txt" }], thread: { id: "open" } };
+  const closed = { comments: [{ path: "src/closed.txt" }], thread: { id: "closed" } };
+
+  function decorations(workspace, commentThreads) {
     const fork = { owner: { login: "owner" }, name: "repo" };
-    const opened = { comments: [{ path: "src/open.txt" }], thread: { id: "open" } };
-    const closed = { comments: [{ path: "src/closed.txt" }], thread: { id: "closed" } };
-    const renderPositions = jasmine.createSpy("renderPositions");
-    const controller = createViewModel(BareCommentDecorationsController, {
-      renderPositions,
-      workspace: { getTextEditors: () => [] },
-      commentThreads: [opened, closed],
+    return createViewModel(BareCommentDecorationsController, {
+      renderPositions: jasmine.createSpy("renderPositions"),
+      workspace,
+      commentThreads,
       pullRequests: [{ number: 1, headRepository: fork, repository: fork, headRefName: "branch" }],
       repoData: {
         workingDirectoryPath: workdir,
@@ -29,14 +30,59 @@ describe("review comments positioned in an editor", () => {
         remotes: { withName: () => ({ getOwner: () => "owner", getRepo: () => "repo" }) },
       },
     });
+  }
+
+  it("requests positions only for commented files open in an eligible editor", () => {
+    const lookup = jasmine.createSpy("lookup").and.returnValue([]);
+    const controller = decorations({ getTextEditorsForPath: lookup }, [opened, closed]);
+    const { renderPositions } = controller.props;
     controller.render();
     expect(renderPositions).not.toHaveBeenCalled();
 
-    controller.state.openEditors = [
-      { getPath: () => path.join(workdir, "src", "open.txt"), getGrammar: () => ({}) },
-    ];
+    lookup.and.callFake((filePath) => (filePath === openPath ? [{ getGrammar: () => ({}) }] : []));
     controller.render();
     expect(renderPositions.calls.mostRecent().args[0]).toEqual([opened]);
+  });
+
+  it("looks up each commented path once and shares positions across eligible splits", () => {
+    const editorFor = (id) => ({
+      id,
+      getPath: () => openPath,
+      getGrammar: () => ({}),
+      isDestroyed: () => false,
+    });
+    const first = editorFor(1);
+    const second = editorFor(2);
+    const lookup = jasmine
+      .createSpy("lookup")
+      .and.callFake((filePath) => (filePath === openPath ? [first, second] : []));
+    const threads = Array.from({ length: 200 }, (_, index) => ({
+      comments: [{ path: "src/open.txt", id: `comment-${index}`, position: index }],
+      thread: { id: `thread-${index}` },
+    }));
+    const minimized = { comments: [{ path: "hidden.txt", isMinimized: true }] };
+    const controller = decorations({ getTextEditorsForPath: lookup }, [
+      closed,
+      ...threads,
+      minimized,
+      closed,
+    ]);
+    controller.render();
+    expect(lookup.calls.allArgs()).toEqual([
+      [path.join(workdir, "src", "closed.txt"), { exact: true }],
+      [openPath, { exact: true }],
+    ]);
+    const [visible, render] = controller.props.renderPositions.calls.first().args;
+    expect(visible).toEqual(threads);
+    const translations = new Map([[path.join("src", "open.txt"), {}]]);
+    expect(render(translations).filter(Boolean)).toHaveSize(2);
+    first.getPath = () => path.resolve("other-worktree", "src", "open.txt");
+    second.isDestroyed = () => true;
+    expect(render(translations).filter(Boolean)).toHaveSize(0);
+    first.getPath = () => openPath;
+    controller.props.repoData.workingDirectoryPath = path.resolve("other-worktree");
+    controller.render();
+    expect(render(translations).filter(Boolean)).toHaveSize(0);
   });
 
   it("omits source editor decorations for None", async () => {
@@ -44,20 +90,29 @@ describe("review comments positioned in an editor", () => {
     await pkg.resourceLoadPromise;
     const grammar = lumine.grammars.grammarForId("text.plain");
     const source = await lumine.workspace.open();
+    source.getBuffer().setPath(openPath);
     source.setGrammar(grammar);
-    source.getBuffer().setPath("review.txt");
-    const controller = createViewModel(BareCommentDecorationsController, {
-      workspace: lumine.workspace,
-    });
-    controller.updateState = (state) => Object.assign(controller.state, state);
+    const controller = decorations(lumine.workspace, [opened]);
+    controller.render();
     controller.didMount();
-    const threads = new Map([[source.getPath(), [{}]]]);
+    const invalidate = spyOn(controller, "invalidate");
     try {
-      expect(controller.getOpenEditorsWithCommentThreads(threads)).toEqual([source]);
+      expect(controller.openEditorsForPath(openPath)).toEqual([source]);
+      const unrelated = lumine.workspace.buildTextEditor();
+      lumine.workspace.getActivePane().addItem(unrelated);
+      unrelated.getBuffer().setPath(path.join(workdir, "other.txt"));
+      unrelated.setGrammar(grammar);
+      unrelated.destroy();
+      expect(invalidate).not.toHaveBeenCalled();
       source.setGrammar(lumine.grammars.nullGrammar);
-      expect(controller.getOpenEditorsWithCommentThreads(threads)).toEqual([]);
+      expect(invalidate).toHaveBeenCalled();
+      expect(controller.openEditorsForPath(openPath)).toEqual([]);
       source.setGrammar(grammar);
-      expect(controller.getOpenEditorsWithCommentThreads(threads)).toEqual([source]);
+      expect(controller.openEditorsForPath(openPath)).toEqual([source]);
+      invalidate.calls.reset();
+      source.getBuffer().setPath(path.join(workdir, "moved.txt"));
+      expect(invalidate).toHaveBeenCalled();
+      expect(controller.openEditorsForPath(openPath)).toEqual([]);
     } finally {
       controller.willDestroy();
       source.destroy();
