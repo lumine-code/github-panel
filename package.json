@@ -58,7 +58,7 @@
     "dayjs": "^1.11.23",
     "dompurify": "3.5.1",
     "emojilib": "2.4.0",
-    "marked": "18.4.1"
+    "marked": "18.4.2"
   },
   "consumedServices": {
     "git-center.repository-setup": {
