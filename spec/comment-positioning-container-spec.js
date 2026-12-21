@@ -267,6 +267,28 @@ describe("comment position local diff fetching", () => {
     expect(requests.length).toBe(2);
   });
 
+  it("invalidates cached and pending local translations on algorithm changes", async () => {
+    const key = "git.diffAlgorithm";
+    const previous = lumine.config.get(key);
+    try {
+      await resolve(0);
+      const other = "src/other.js";
+      setProps({ commentThreads: [...threadsAt(path, [1]), ...threadsAt(other, [1])] });
+      expect(translations().size).toBe(1);
+      lumine.config.set(key, previous === "histogram" ? "patience" : "histogram");
+      expect(requests[1].signal.aborted).toBeTrue();
+      expect(requests[2].paths).toEqual([nativePath, toNativePathSep(other)]);
+      await resolve(1);
+      expect(translations().size).toBe(0);
+      await resolve(2);
+      expect(translations().size).toBe(2);
+      container.willDestroy();
+    } finally {
+      lumine.config.set(key, previous);
+    }
+    expect(requests.length).toBe(3);
+  });
+
   it("refreshes only affected comment paths after a worktree change", async () => {
     await resolve(0);
     const otherPath = toNativePathSep("src/other.js");
