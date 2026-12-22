@@ -56,9 +56,9 @@
     "@lumine-code/etch": "github:lumine-code/etch#6152f620b371ba42af4ce10ccc01033c950245c4",
     "classnames": "2.5.1",
     "dayjs": "^1.11.23",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "emojilib": "2.4.0",
-    "marked": "18.4.2"
+    "marked": "18.4.4"
   },
   "consumedServices": {
     "git-center.repository-setup": {
