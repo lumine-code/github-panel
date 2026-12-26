@@ -57,7 +57,7 @@
     "classnames": "2.5.1",
     "dayjs": "^1.11.23",
     "dompurify": "3.5.2",
-    "emojilib": "2.4.0",
+    "gemoji": "8.1.0",
     "marked": "18.4.4"
   },
   "consumedServices": {
