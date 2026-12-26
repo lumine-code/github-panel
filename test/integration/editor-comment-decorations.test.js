@@ -77,29 +77,14 @@ describe("review comments positioned in an editor", () => {
     const [visible, render] = controller.props.renderPositions.mock.calls.at(0).arguments;
     assert.deepEqual(visible, threads);
     const translations = new Map([[path.join("src", "open.txt"), {}]]);
-    assert.equal(
-      ((item) => item.size ?? item.length ?? Object.keys(item).length)(
-        render(translations).filter(Boolean),
-      ),
-      2,
-    );
+    assert.equal(render(translations).filter(Boolean).length, 2);
     first.getPath = () => path.resolve("other-worktree", "src", "open.txt");
     second.isDestroyed = () => true;
-    assert.equal(
-      ((item) => item.size ?? item.length ?? Object.keys(item).length)(
-        render(translations).filter(Boolean),
-      ),
-      0,
-    );
+    assert.equal(render(translations).filter(Boolean).length, 0);
     first.getPath = () => openPath;
     controller.props.repoData.workingDirectoryPath = path.resolve("other-worktree");
     controller.render();
-    assert.equal(
-      ((item) => item.size ?? item.length ?? Object.keys(item).length)(
-        render(translations).filter(Boolean),
-      ),
-      0,
-    );
+    assert.equal(render(translations).filter(Boolean).length, 0);
   });
 
   it("omits source editor decorations for None", async (t) => {
