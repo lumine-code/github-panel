@@ -1,4 +1,3 @@
-/** @babel */
 import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
 

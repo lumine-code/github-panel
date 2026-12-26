@@ -1,4 +1,3 @@
-/** @babel */
 import { describe, beforeEach, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createViewModel } from "../../spec/helpers/etch.js";

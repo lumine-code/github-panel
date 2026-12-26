@@ -1,4 +1,3 @@
-/** @babel */
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 // Ported from pulsar-edit/github test/models/branch-set.test.js.

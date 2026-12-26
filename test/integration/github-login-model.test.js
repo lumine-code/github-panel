@@ -1,4 +1,3 @@
-/** @babel */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import GithubLoginModel from "../../lib/models/github-login-model.js";

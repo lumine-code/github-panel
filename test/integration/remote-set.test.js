@@ -1,4 +1,3 @@
-/** @babel */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 // Ported from pulsar-edit/github test/models/remote-set.test.js.
