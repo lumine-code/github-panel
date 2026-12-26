@@ -44,11 +44,7 @@ describe("GitHub publication command context", () => {
     const selection = { getSelectionSnapshot: t.mock.fn() };
     const context = capturePublishContext(event, selection);
     event.context.documentItem = { getPath: () => path.join(root, "later.txt") };
-    const stat = t.mock.fn(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })({ isDirectory: () => false }),
-    );
+    const stat = t.mock.fn(globalThis.mockResult.resolve({ isDirectory: () => false }));
     assert.deepEqual(await publishDirectories(context, stat), [path.dirname(notebookPath)]);
     assert.equal(selection.getSelectionSnapshot.mock.callCount(), 0);
   });
@@ -78,9 +74,7 @@ describe("GitHub publication command context", () => {
       context: { documentItem: { getPath: () => filePath } },
     });
     const stat = t.mock.fn(
-      ((value) => () => {
-        return Promise.reject(value);
-      })(Object.assign(new Error("Not saved yet"), { code: "ENOENT" })),
+      globalThis.mockResult.reject(Object.assign(new Error("Not saved yet"), { code: "ENOENT" })),
     );
     assert.deepEqual(await publishDirectories(context, stat), [path.dirname(filePath)]);
     assert.deepEqual(globalThis.callArgs(stat), [[filePath]]);
@@ -114,11 +108,7 @@ describe("GitHub publication command context", () => {
   it("keeps availability synchronous and uses only cached refs for the explicit path", (t) => {
     const refs = { initialized: true, remotes: [{ fetchUrl: "github-remote" }] };
     const repositories = {
-      getForPath: t.mock.fn(
-        ((value) => () => {
-          return value;
-        })({ getRefsSnapshot: () => refs }),
-      ),
+      getForPath: t.mock.fn(globalThis.mockResult.value({ getRefsSnapshot: () => refs })),
     };
     const context = { entries: [{ path: path.join(root, "chosen.txt") }] };
     const parseRemote = () => ({ host: "github.com", namespace: "owner" });

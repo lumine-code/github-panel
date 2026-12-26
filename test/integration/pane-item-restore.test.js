@@ -17,13 +17,7 @@ describe("GitHub pane item restoration", () => {
     lumine.config.set("github-panel.openGitHubTabOnStart", false);
     t.mock.method(lumine.secrets, "get", async () => null);
     t.mock.method(lumine.secrets, "onDidChange", () => new Disposable());
-    t.mock.method(
-      lumine.window,
-      "whenLoaded",
-      ((value) => () => {
-        return value;
-      })(new Promise(() => {})),
-    );
+    t.mock.method(lumine.window, "whenLoaded", globalThis.mockResult.value(new Promise(() => {})));
   });
 
   afterEach(async () => {
@@ -119,13 +113,7 @@ describe("GitHub pane item restoration", () => {
   it("cancels the deferred runtime and removes the lightweight tab on deactivation", async (t) => {
     const lease = new Disposable();
     const cancel = t.mock.method(lease, "dispose");
-    t.mock.method(
-      lumine.views,
-      "afterNextPaint",
-      ((value) => () => {
-        return value;
-      })(lease),
-    );
+    t.mock.method(lumine.views, "afterNextPaint", () => lease);
     await lumine.packages.startPackage(PACKAGE_PATH);
     const dispatch = lumine.commands.dispatch(lumine.workspace.getElement(), "github-panel:toggle");
     const item = lumine.workspace.paneForURI(GITHUB_URI).itemForURI(GITHUB_URI);
@@ -239,9 +227,7 @@ describe("GitHub pane item restoration", () => {
   it("opens its startup panel after restoring a layout without one", async (t) => {
     let loaded;
     lumine.window.whenLoaded.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (loaded = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (loaded = resolve))),
     );
     lumine.config.set("github-panel.openGitHubTabOnStart", true);
     const open = t.mock.method(lumine.workspace, "open");
@@ -267,9 +253,7 @@ describe("GitHub pane item restoration", () => {
   it("leaves a restored hidden startup panel and its selected sibling unchanged", async (t) => {
     let loaded;
     lumine.window.whenLoaded.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (loaded = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (loaded = resolve))),
     );
     lumine.config.set("github-panel.openGitHubTabOnStart", true);
     const open = t.mock.method(lumine.workspace, "open");
@@ -308,9 +292,7 @@ describe("GitHub pane item restoration", () => {
   it("cancels automatic opening when its activation ends before the window loads", async (t) => {
     let loaded;
     lumine.window.whenLoaded.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (loaded = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (loaded = resolve))),
     );
     lumine.config.set("github-panel.openGitHubTabOnStart", true);
     const open = t.mock.method(lumine.workspace, "open");
@@ -330,9 +312,7 @@ describe("GitHub pane item restoration", () => {
     t.mock.method(
       lumine.repositories,
       "add",
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (repositoryReady = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (repositoryReady = resolve))),
     );
     const pack = await lumine.packages.startPackage(PACKAGE_PATH);
     const { flushViews } = requireCurrent("../../spec/helpers/etch");
@@ -385,10 +365,10 @@ describe("GitHub pane item restoration", () => {
   it("keeps a closed panel lazy and ignores the previous activation's window load", async (t) => {
     let loaded;
     lumine.window.whenLoaded.mock.mockImplementation(
-      (
-        (values) => () =>
-          values.shift()
-      )([new Promise((resolve) => (loaded = resolve)), new Promise(() => {})]),
+      globalThis.mockResult.sequence([
+        new Promise((resolve) => (loaded = resolve)),
+        new Promise(() => {}),
+      ]),
     );
     const schedule = t.mock.method(globalThis, "requestIdleCallback", () => 1);
     const pack = await lumine.packages.startPackage(PACKAGE_PATH);

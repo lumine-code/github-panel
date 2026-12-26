@@ -53,19 +53,11 @@ describe("GitHub initial repository context", () => {
   }
 
   it("settles an empty window after restoration without starting discovery", async (t) => {
-    t.mock.method(
-      lumine.project,
-      "getPaths",
-      ((value) => () => {
-        return value;
-      })([]),
-    );
+    t.mock.method(lumine.project, "getPaths", globalThis.mockResult.value([]));
     t.mock.method(
       lumine.repositories,
       "getActiveRepositoryContext",
-      ((value) => () => {
-        return value;
-      })({
+      globalThis.mockResult.value({
         workingDirectory: null,
       }),
     );
@@ -84,28 +76,18 @@ describe("GitHub initial repository context", () => {
   it("waits for project roots and the restored active file before automatically opening", async (t) => {
     const roots = [path.join(PACKAGE_PATH, "first"), path.join(PACKAGE_PATH, "second")];
     const activeFile = path.join(PACKAGE_PATH, "outside", "example.js");
-    t.mock.method(
-      lumine.project,
-      "getPaths",
-      ((value) => () => {
-        return value;
-      })(roots),
-    );
+    t.mock.method(lumine.project, "getPaths", () => roots);
     t.mock.method(
       lumine.repositories,
       "getActiveRepositoryContext",
-      ((value) => () => {
-        return value;
-      })({
+      globalThis.mockResult.value({
         workingDirectory: roots[0],
       }),
     );
     t.mock.method(
       lumine.workspace.getCenter(),
       "getActivePaneItem",
-      ((value) => () => {
-        return value;
-      })({
+      globalThis.mockResult.value({
         getPath: () => activeFile,
       }),
     );
@@ -143,13 +125,7 @@ describe("GitHub initial repository context", () => {
     const first = path.join(PACKAGE_PATH, "first");
     const next = path.join(PACKAGE_PATH, "next");
     const context = { workingDirectory: first };
-    t.mock.method(
-      lumine.project,
-      "getPaths",
-      ((value) => () => {
-        return value;
-      })([]),
-    );
+    t.mock.method(lumine.project, "getPaths", globalThis.mockResult.value([]));
     t.mock.method(lumine.repositories, "getActiveRepositoryContext", () => context);
     t.mock.method(lumine.workspace.getCenter(), "getActivePaneItem", () => null);
     const gates = new Map([first, next].map((p) => [p, deferred()]));
@@ -177,24 +153,13 @@ describe("GitHub initial repository context", () => {
     const newDiscovery = deferred();
     const nextLoaded = deferred();
     lumine.window.whenLoaded.mock.mockImplementation(
-      (
-        (values) => () =>
-          values.shift()
-      )([loaded.promise, nextLoaded.promise]),
+      globalThis.mockResult.sequence([loaded.promise, nextLoaded.promise]),
     );
-    t.mock.method(
-      lumine.project,
-      "getPaths",
-      ((value) => () => {
-        return value;
-      })([PACKAGE_PATH]),
-    );
+    t.mock.method(lumine.project, "getPaths", globalThis.mockResult.value([PACKAGE_PATH]));
     t.mock.method(
       lumine.repositories,
       "getActiveRepositoryContext",
-      ((value) => () => {
-        return value;
-      })({
+      globalThis.mockResult.value({
         workingDirectory: null,
       }),
     );
@@ -202,10 +167,7 @@ describe("GitHub initial repository context", () => {
     t.mock.method(
       lumine.repositories,
       "resolveForPath",
-      (
-        (values) => () =>
-          values.shift()
-      )([oldDiscovery.promise, newDiscovery.promise]),
+      globalThis.mockResult.sequence([oldDiscovery.promise, newDiscovery.promise]),
     );
     const main = await runtime();
     const oldReady = main.startupContextReadyPromise;

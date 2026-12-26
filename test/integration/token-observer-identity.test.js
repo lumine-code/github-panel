@@ -137,10 +137,7 @@ describe("token observer account identity", () => {
       const loginModel = {
         onDidUpdate: (callback) => emitter.on("did-update", callback),
         getToken: t.mock.fn(
-          (
-            (values) => () =>
-              values.shift()
-          )([
+          globalThis.mockResult.sequence([
             Promise.resolve("accepted-token"),
             nextRead.promise,
             Promise.resolve("accepted-token"),

@@ -35,11 +35,7 @@ describe("review comments positioned in an editor", () => {
   }
 
   it("requests positions only for commented files open in an eligible editor", (t) => {
-    const lookup = t.mock.fn(
-      ((value) => () => {
-        return value;
-      })([]),
-    );
+    const lookup = t.mock.fn(globalThis.mockResult.value([]));
     const controller = decorations(t, { getTextEditorsForPath: lookup }, [opened, closed]);
     const { renderPositions } = controller.props;
     controller.render();

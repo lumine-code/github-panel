@@ -20,26 +20,10 @@ function coreRepository(t, directory, url) {
   return {
     getWorkingDirectory: () => directory,
     isDestroyed: () => false,
-    refreshStatusSnapshot: t.mock.fn(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })({ initialized: true }),
-    ),
-    refreshRefsSnapshot: t.mock.fn(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(snapshot),
-    ),
-    ensureRefsSnapshot: t.mock.fn(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(snapshot),
-    ),
-    readRemotes: t.mock.fn(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(snapshot.remotes),
-    ),
+    refreshStatusSnapshot: t.mock.fn(globalThis.mockResult.resolve({ initialized: true })),
+    refreshRefsSnapshot: t.mock.fn(() => Promise.resolve(snapshot)),
+    ensureRefsSnapshot: t.mock.fn(() => Promise.resolve(snapshot)),
+    readRemotes: t.mock.fn(globalThis.mockResult.resolve(snapshot.remotes)),
     snapshot,
   };
 }
@@ -57,9 +41,7 @@ describe("GitHub core repository projections", () => {
     t.mock.method(
       lumine.repositories,
       "getRepositories",
-      ((value) => () => {
-        return value;
-      })([match, other]),
+      globalThis.mockResult.value([match, other]),
     );
     t.mock.method(lumine.repositories, "getForPath", () => null);
     const context = await pool.getMatchingContext("github.com", "owner", "repo");
@@ -76,9 +58,7 @@ describe("GitHub core repository projections", () => {
     t.mock.method(
       lumine.repositories,
       "getRepositories",
-      ((value) => () => {
-        return value;
-      })([
+      globalThis.mockResult.value([
         coreRepository(t, "/first", "https://github.com/owner/repo.git"),
         coreRepository(t, "/second", "git@github.com:owner/repo.git"),
       ]),
@@ -96,9 +76,7 @@ describe("GitHub core repository projections", () => {
     t.mock.method(
       lumine.repositories,
       "getRepositories",
-      ((value) => () => {
-        return value;
-      })([first, second]),
+      globalThis.mockResult.value([first, second]),
     );
     t.mock.method(lumine.repositories, "getForPath", () => null);
 
@@ -111,9 +89,7 @@ describe("GitHub core repository projections", () => {
     assert.equal((await secondMatch).getRepository().core, second);
 
     first.readRemotes.mock.mockImplementation(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(second.snapshot.remotes),
+      globalThis.mockResult.resolve(second.snapshot.remotes),
     );
     const updated = await pool.getMatchingContext("github.com", "owner", "second");
     assert.equal(updated.getRepository(), pool.getAbsentRepository());
@@ -125,13 +101,7 @@ describe("GitHub core repository projections", () => {
     const core = coreRepository(t, "/repository", "https://github.com/owner/repo.git");
     const read = deferred();
     core.readRemotes.mock.mockImplementation(() => read.promise);
-    t.mock.method(
-      lumine.repositories,
-      "getRepositories",
-      ((value) => () => {
-        return value;
-      })([core]),
-    );
+    t.mock.method(lumine.repositories, "getRepositories", globalThis.mockResult.value([core]));
     t.mock.method(lumine.repositories, "getForPath", () => null);
     const matching = pool.getMatchingContext("github.com", "owner", "repo");
     pool.clear();
@@ -147,20 +117,14 @@ describe("GitHub core repository projections", () => {
     const late = deferred();
     const disposeCurrent = t.mock.fn();
     const disposeLate = t.mock.fn();
-    t.mock.method(
-      lumine.repositories,
-      "getForPath",
-      ((value) => () => {
-        return value;
-      })(core),
-    );
+    t.mock.method(lumine.repositories, "getForPath", () => core);
     t.mock.method(
       lumine.repositories,
       "add",
-      (
-        (values) => () =>
-          values.shift()
-      )([Promise.resolve({ repository: core, dispose: disposeCurrent }), late.promise]),
+      globalThis.mockResult.sequence([
+        Promise.resolve({ repository: core, dispose: disposeCurrent }),
+        late.promise,
+      ]),
     );
     const current = pool.retain("/repository");
     await current.ready;

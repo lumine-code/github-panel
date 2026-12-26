@@ -305,11 +305,7 @@ describe("GitHub tab initial presentation", () => {
     await globalThis.conditionPromise(() => item.element.getAttribute("aria-busy") === "false");
     assert.match(item.element.textContent, /Unable to read repository remotes/);
 
-    repository.getRemotes.mock.mockImplementation(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(new RemoteSet()),
-    );
+    repository.getRemotes.mock.mockImplementation(globalThis.mockResult.resolve(new RemoteSet()));
     item.element.querySelector(".github-panel-Message-button").click();
     await globalThis.conditionPromise(
       () =>

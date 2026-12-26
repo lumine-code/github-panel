@@ -35,9 +35,7 @@ describe("GitHub login and timeline audit boundaries", () => {
     t.mock.method(
       window,
       "fetch",
-      ((value) => () => {
-        return Promise.reject(value);
-      })(new Error("Unexpected test HTTP request")),
+      globalThis.mockResult.reject(new Error("Unexpected test HTTP request")),
     );
     temporaryRoot = await fs.realpath(os.tmpdir());
     scratch = await fs.realpath(await fs.mkdtemp(path.join(temporaryRoot, "github-audit-")));

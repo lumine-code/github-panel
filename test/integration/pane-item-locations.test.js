@@ -76,16 +76,8 @@ describe("GitHub pane item locations", () => {
     });
     const host = { getURI: () => uri };
     const workspace = {
-      getPaneItemForURI: t.mock.fn(
-        ((value) => () => {
-          return value;
-        })(host),
-      ),
-      showDockItem: t.mock.fn(
-        ((value) => () => {
-          return value;
-        })(host),
-      ),
+      getPaneItemForURI: t.mock.fn(() => host),
+      showDockItem: t.mock.fn(() => host),
     };
     assert.equal(ReviewsItem.reveal(workspace, uri), host);
     assert.deepEqual(globalThis.callArgs(workspace.getPaneItemForURI), [[uri]]);

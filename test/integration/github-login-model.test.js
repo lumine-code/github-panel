@@ -87,11 +87,7 @@ describe("GithubLoginModel", () => {
       expiresAt: 2_000_000,
       refreshTokenExpiresAt: 20_000_000,
     });
-    const refresh = t.mock.fn(
-      ((value) => () => {
-        return value;
-      })(Promise.resolve(refreshed)),
-    );
+    const refresh = t.mock.fn(globalThis.mockResult.value(Promise.resolve(refreshed)));
     const model = new GithubLoginModel({
       secrets,
       refresh,
@@ -137,9 +133,7 @@ describe("GithubLoginModel", () => {
     const refreshed = oauthCredential({ accessToken: "gho_next", expiresAt: 2_000_000 });
     let resolveRefresh;
     const refresh = t.mock.fn(
-      ((value) => () => {
-        return value;
-      })(
+      globalThis.mockResult.value(
         new Promise((resolve) => {
           resolveRefresh = resolve;
         }),
@@ -169,11 +163,7 @@ describe("GithubLoginModel", () => {
     assert.notEqual(globalThis.navigator.locks, undefined);
     const secrets = fakeSecrets();
     const refreshed = oauthCredential({ accessToken: "gho_next", expiresAt: 2_000_000 });
-    const refresh = t.mock.fn(
-      ((value) => () => {
-        return value;
-      })(Promise.resolve(refreshed)),
-    );
+    const refresh = t.mock.fn(globalThis.mockResult.value(Promise.resolve(refreshed)));
     const options = { secrets, refresh, now: () => 10_000 };
     const firstModel = new GithubLoginModel(options);
     const secondModel = new GithubLoginModel(options);

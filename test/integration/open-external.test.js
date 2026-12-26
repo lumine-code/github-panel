@@ -14,13 +14,7 @@ describe("openExternal", () => {
 
   it("reports rejected GitHub links without leaking a promise rejection", async (t) => {
     const error = new Error("unsupported protocol");
-    t.mock.method(
-      lumine.shell,
-      "openExternal",
-      ((value) => () => {
-        return Promise.reject(value);
-      })(error),
-    );
+    t.mock.method(lumine.shell, "openExternal", () => Promise.reject(error));
     t.mock.method(lumine.notifications, "addWarning", () => {});
 
     assert.equal(await openExternal("error: bad response"), false);

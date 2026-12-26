@@ -144,9 +144,7 @@ describe("GitHub issue dialog presentation", () => {
     t.mock.method(
       lumine.window,
       "pickFolder",
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (chooseFolder = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (chooseFolder = resolve))),
     );
     const originalHasFocus = document.hasFocus;
     const windowFocused = t.mock.method(document, "hasFocus", () => false);

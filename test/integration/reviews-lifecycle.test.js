@@ -14,13 +14,7 @@ it("uses the Reviews loader until both initial comments and the patch are ready"
   t.mock.method(ReviewsContainer.prototype, "initialize", () => {});
   const container = new ReviewsContainer({ environment: {}, endpoint: {} });
   const presented = {};
-  t.mock.method(
-    container,
-    "renderWithResult",
-    ((value) => () => {
-      return value;
-    })(presented),
-  );
+  t.mock.method(container, "renderWithResult", () => presented);
   const props = { repository: { pullRequest: {} } };
   const aggregation = { errors: [], summaries: [], commentThreads: [] };
   const render = ({ loading, patchPending, patchError }) =>

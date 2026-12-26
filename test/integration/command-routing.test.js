@@ -79,11 +79,7 @@ describe("GitHub command routing and availability", () => {
   it("uses cached draft validity and disables a pending submission", async (t) => {
     let finish;
     const request = new Promise((resolve) => (finish = resolve)),
-      submit = t.mock.fn(
-        ((value) => () => {
-          return value;
-        })(request),
-      );
+      submit = t.mock.fn(() => request);
     const a = review("A", submit),
       buffer = a.view.getReplyBuffer("A");
     const event = { target: a.reply };

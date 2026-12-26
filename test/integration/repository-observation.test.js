@@ -248,9 +248,7 @@ describe("GitHub repository observation ownership", () => {
       .get("/first")
       .repository.hasGitHubRemote.mock.mockImplementation(async () => false);
     pool.getMatchingContext.mock.mockImplementation(
-      ((value) => () => {
-        return Promise.resolve(value);
-      })({
+      globalThis.mockResult.resolve({
         getRepository: () => pool.contexts.get("/next").repository,
       }),
     );
@@ -312,9 +310,7 @@ describe("GitHub repository observation ownership", () => {
     t.mock.method(
       GitHubTabContainer.prototype,
       "render",
-      ((value) => () => {
-        return value;
-      })(h("div", { className: "ready-repository" })),
+      globalThis.mockResult.value(h("div", { className: "ready-repository" })),
     );
     const item = new GitHubTabItem({ repositoryIsReady: false });
     views.add(item);

@@ -115,9 +115,7 @@ describe("GitHub optional repository setup services", () => {
     t.mock.method(
       lumine.repositories,
       "resolveForPath",
-      ((value) => () => {
-        return value;
-      })(new Promise((resolve) => (finish = resolve))),
+      globalThis.mockResult.value(new Promise((resolve) => (finish = resolve))),
     );
     const owner = {
       activated: true,

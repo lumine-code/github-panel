@@ -21,11 +21,7 @@ function response(t, rawDiff, { status = 200, statusText = "OK", etag = "etag" }
     statusText,
     ok: status >= 200 && status < 300,
     headers: { get: () => etag },
-    text: t.mock.fn(
-      ((value) => () => {
-        return value;
-      })(Promise.resolve(rawDiff)),
-    ),
+    text: t.mock.fn(globalThis.mockResult.value(Promise.resolve(rawDiff))),
   };
 }
 
