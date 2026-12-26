@@ -1,7 +1,7 @@
 /** @babel */
 import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
-import RepositoryPool from "../../lib/repository-pool.js";
+import RepositoryPool, { findIssueRepository } from "../../lib/repository-pool.js";
 
 function deferred() {
   let resolve;
@@ -110,6 +110,94 @@ describe("GitHub core repository projections", () => {
     const context = await matching;
     assert.equal(context.getRepository(), pool.getAbsentRepository());
     assert.equal(pool.contexts.size, 0);
+  });
+
+  it("stops the queued reads only after the last pane cancels discovery", async (t) => {
+    const pending = deferred();
+    const reads = [];
+    const repositories = Array.from({ length: 100 }, () => ({
+      readRemotes({ signal }) {
+        reads.push(signal);
+        return pending.promise;
+      },
+    }));
+    t.mock.method(lumine.repositories, "getRepositories", () => repositories);
+    const first = new AbortController();
+    const second = new AbortController();
+    const lookup = (signal) => pool.getMatchingContext("github.com", "owner", "repo", { signal });
+    const a = lookup(first.signal);
+    const b = lookup(second.signal);
+    assert.equal(reads.length, 5);
+    first.abort();
+    assert.equal((await a).getRepository(), pool.getAbsentRepository());
+    assert.ok(reads.every((signal) => !signal.aborted));
+    second.abort();
+    assert.equal((await b).getRepository(), pool.getAbsentRepository());
+    assert.ok(reads.every((signal) => signal.aborted));
+    pending.resolve([]);
+    await globalThis.flushMicrotasks();
+    assert.equal(reads.length, 5);
+    assert.equal(pool.contexts.size, 0);
+  });
+
+  it("checks the registry again before accepting a result and never binds the retired core", async (t) => {
+    const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
+    const current = coreRepository(t, "/new", "git@github.com:owner/repo.git");
+    const pending = deferred();
+    old.readRemotes.mock.mockImplementation(() => pending.promise);
+    let active = old;
+    t.mock.method(lumine.repositories, "getRepositories", () => [active]);
+    t.mock.method(lumine.repositories, "getForPath", () => null);
+    const matching = pool.getMatchingContext("github.com", "owner", "repo");
+    active = current;
+    pending.resolve(old.snapshot.remotes);
+    assert.equal((await matching).getRepository().core, current);
+    assert.equal(pool.contexts.has("/old"), false);
+    assert.equal(current.readRemotes.mock.callCount(), 1);
+  });
+
+  it("shares replacement discovery with callers awaiting a stale registry", async (t) => {
+    const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
+    const current = coreRepository(t, "/new", "git@github.com:owner/repo.git");
+    const pending = deferred();
+    old.readRemotes.mock.mockImplementation(() => pending.promise);
+    let active = old;
+    t.mock.method(lumine.repositories, "getRepositories", () => [active]);
+    t.mock.method(lumine.repositories, "getForPath", () => null);
+    const matching = pool.getMatchingContext("github.com", "owner", "repo");
+    active = current;
+    const next = pool.getMatchingContext("github.com", "owner", "repo");
+    assert.equal(old.readRemotes.mock.calls[0].arguments[0].signal.aborted, true);
+    assert.equal((await next).getRepository().core, current);
+    assert.equal((await matching).getRepository().core, current);
+    pending.resolve(old.snapshot.remotes);
+    await globalThis.flushMicrotasks();
+    assert.equal(pool.contexts.has("/old"), false);
+    assert.equal(current.readRemotes.mock.callCount(), 1);
+  });
+
+  it("discards a positive local check if its projection switched core repositories", async (t) => {
+    const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
+    const current = coreRepository(t, "/current", "git@github.com:elsewhere/repo.git");
+    const matching = coreRepository(t, "/match", "git@github.com:owner/repo.git");
+    const pending = deferred();
+    old.readRemotes.mock.mockImplementation(() => pending.promise);
+    t.mock.method(lumine.repositories, "getForPath", () => old);
+    t.mock.method(lumine.repositories, "getRepositories", () => [current, matching]);
+    const projection = pool.add("/old").getRepository();
+    const controller = new AbortController();
+    const result = findIssueRepository(
+      projection,
+      pool,
+      "github.com",
+      "owner",
+      "repo",
+      controller.signal,
+    );
+    assert.equal(old.readRemotes.mock.calls[0].arguments[0].signal, controller.signal);
+    projection.setCore(current);
+    pending.resolve(old.snapshot.remotes);
+    assert.equal((await result).core, matching);
   });
 
   it("releases both acquired and late-acquired core leases when the pool is cleared", async (t) => {

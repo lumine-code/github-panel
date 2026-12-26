@@ -132,4 +132,38 @@ describe("GitHub optional repository setup services", () => {
     assert.equal(await pending, null);
     assert.equal(owner.invokeRootController.mock.callCount(), 0);
   });
+
+  it("only opens the latest captured selection and drops obsolete queued paths", async (t) => {
+    const root = path.join(os.tmpdir(), "synthetic-project");
+    const pending = Promise.withResolvers();
+    const latest = path.join(root, "latest");
+    const read = t.mock.method(lumine.repositories, "resolveForPath", (dir) =>
+      dir === latest ? Promise.resolve(null) : pending.promise,
+    );
+    const owner = {
+      activated: true,
+      activationGeneration: 1,
+      invokeRootController: t.mock.fn(),
+      notificationManager: { addError: t.mock.fn() },
+    };
+    const open = (entries) =>
+      GithubPackage.prototype.openPublishFromContext.call(owner, { entries });
+    const old = open(
+      Array.from({ length: 100 }, (_, i) => ({
+        kind: "directory",
+        path: path.join(root, String(i)),
+      })),
+    );
+    await globalThis.conditionPromise(() => read.mock.callCount() > 0);
+    assert.equal(read.mock.callCount(), 5);
+    await open([{ kind: "directory", path: latest }]);
+    assert.equal(await old, null);
+    pending.reject(new Error("Late failure"));
+    await globalThis.flushMicrotasks();
+    assert.equal(read.mock.callCount(), 6);
+    assert.equal(owner.notificationManager.addError.mock.callCount(), 0);
+    assert.deepEqual(globalThis.callArgs(owner.invokeRootController), [
+      ["openPublishDialog", { localDir: latest, directories: [latest], pathEditable: false }],
+    ]);
+  });
 });

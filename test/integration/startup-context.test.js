@@ -106,7 +106,7 @@ describe("GitHub initial repository context", () => {
 
     assert.deepEqual(
       globalThis.callArgs(discover),
-      [...roots, activeFile].map((p) => [p, { refresh: false }]),
+      [roots[0], activeFile, roots[1]].map((p) => [p, { refresh: false }]),
     );
     for (const root of roots) gates.get(root).resolve(null);
     await globalThis.flushMicrotasks();
@@ -146,6 +146,48 @@ describe("GitHub initial repository context", () => {
     gates.get(next).resolve(null);
     await main.startupContextReadyPromise;
     assert.equal(main.startupContextPending, false);
+  });
+
+  it("retires queued roots when the project and active document change mid-discovery", async (t) => {
+    const { default: GithubPackage } = require("../../lib/github-package");
+    let roots = Array.from({ length: 100 }, (_, i) => path.join(os.tmpdir(), "root-" + i));
+    let active = roots.at(-1);
+    let invalidate;
+    const owner = {
+      activated: true,
+      activationGeneration: 1,
+      project: {
+        getPaths: () => roots,
+        onDidChangePaths(callback) {
+          invalidate = callback;
+          return new Disposable(() => {
+            invalidate = null;
+          });
+        },
+      },
+      workspace: { getCenter: () => ({ getActivePaneItem: () => ({ getPath: () => active }) }) },
+      rerender: t.mock.fn(),
+    };
+    t.mock.method(lumine.repositories, "getActiveRepositoryContext", () => ({}));
+    const gate = deferred();
+    const discover = t.mock.method(lumine.repositories, "resolveForPath", () => gate.promise);
+    const loading = GithubPackage.prototype.resolveStartupContext.call(owner, Promise.resolve(), {
+      generation: 1,
+    });
+    await globalThis.flushMicrotasks();
+    assert.equal(discover.mock.callCount(), 5);
+    assert.equal(discover.mock.calls[0].arguments[0], active);
+    roots = [path.join(os.tmpdir(), "new-root")];
+    active = path.join(roots[0], "active.js");
+    invalidate();
+    gate.resolve();
+    await loading;
+    assert.deepEqual(globalThis.callArgs(discover).slice(5), [
+      [active, { refresh: false }],
+      [roots[0], { refresh: false }],
+    ]);
+    assert.equal(owner.rerender.mock.callCount(), 1);
+    assert.equal(invalidate, null);
   });
 
   it("does not release a new activation when an earlier discovery completes", async (t) => {

@@ -12,6 +12,7 @@ import { promisify } from "util";
 import ReviewsItem from "../../lib/items/reviews-item.js";
 import IssueishDetailItem from "../../lib/items/issueish-detail-item.js";
 import GitHubRootController from "../../lib/controllers/github-root-controller.js";
+import { BareReviewsController } from "../../lib/controllers/reviews-controller.js";
 import LoadingView from "../../lib/views/loading-view.js";
 import ReviewsContainer from "../../lib/containers/reviews-container.js";
 import GitHubTabItem from "../../lib/items/github-tab-item.js";
@@ -269,6 +270,55 @@ describe("GitHub repository observation ownership", () => {
     ready.resolve();
     await switching;
     assert.equal(issue.state.owner, "first");
+  });
+
+  it("does not start a matching scan after a newer issue supersedes the local check", async (t) => {
+    const pool = poolFixture(t, ["/repository"]);
+    const local = pool.contexts.get("/repository").repository;
+    const pending = deferred();
+    local.hasGitHubRemote.mock.mockImplementation((_host, owner) =>
+      owner === "old" ? pending.promise : Promise.resolve(true),
+    );
+    const issue = view(IssueishDetailItem, {
+      workingDirectory: "/repository",
+      workdirContextPool: pool,
+      owner: "initial",
+      repo: "repo",
+      issueishNumber: 1,
+    });
+    const old = issue.switchToIssueish("old", "repo", 2);
+    await globalThis.flushMicrotasks();
+    const { signal } = local.hasGitHubRemote.mock.calls[0].arguments[3];
+    await issue.switchToIssueish("new", "repo", 3);
+    assert.equal(signal.aborted, true);
+    pending.resolve(false);
+    await old;
+    assert.equal(pool.getMatchingContext.mock.callCount(), 0);
+    assert.equal(issue.state.issueishNumber, 3);
+  });
+
+  it("cancels a review link when the review changes and ignores its late match", async (t) => {
+    const pool = poolFixture(t, ["/repository"]);
+    const found = deferred();
+    pool.getMatchingContext.mock.mockImplementation(() => found.promise);
+    const props = {
+      workdirContextPool: pool,
+      workspace: { open: t.mock.fn() },
+      endpoint: { getHost: () => "github.com" },
+      localRepository: { hasGitHubRemote: async () => false },
+      owner: "first",
+      repo: "repo",
+      number: 1,
+    };
+    const reviews = view(BareReviewsController, props);
+    const opening = reviews.openIssueish("owner", "repo", 4);
+    await globalThis.flushMicrotasks();
+    const { signal } = pool.getMatchingContext.mock.calls[0].arguments[3];
+    await reviews.update({ ...props, number: 2 });
+    assert.equal(signal.aborted, true);
+    found.resolve(pool.contexts.get("/repository").context);
+    await opening;
+    assert.equal(props.workspace.open.mock.callCount(), 0);
   });
 
   it("releases a superseded issue lookup before its readiness promise completes", async (t) => {
