@@ -3,14 +3,6 @@ import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
 import GraphQLRequest from "../../lib/graphql/request.js";
 
-export function deferred() {
-  let resolve, reject;
-  const promise = new Promise((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-}
 export function graphqlResponse(data) {
   return { status: 200, headers: { get: () => null }, json: () => Promise.resolve({ data }) };
 }
@@ -26,7 +18,7 @@ describe("GraphQL request ownership", () => {
     };
     t.mock.method(lumine.window, "isSpecMode", () => false);
     t.mock.method(window, "fetch", (_url, options) => {
-      const operation = { ...deferred(), options };
+      const operation = { ...Promise.withResolvers(), options };
       pending.push(operation);
       return operation.promise;
     });
@@ -47,7 +39,7 @@ describe("GraphQL request ownership", () => {
   });
 
   it("does not publish a body that completes after its owner is destroyed", async (t) => {
-    const body = deferred();
+    const body = Promise.withResolvers();
     const publish = t.mock.fn();
     request.run(environment, "query a { node { id } }", {}, publish);
     pending[0].resolve({ ...graphqlResponse(null), json: () => body.promise });

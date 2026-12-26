@@ -3,14 +3,6 @@ import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
 import RepositoryPool, { findIssueRepository } from "../../lib/repository-pool.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((finish) => {
-    resolve = finish;
-  });
-  return { promise, resolve };
-}
-
 function coreRepository(t, directory, url) {
   const snapshot = {
     head: { name: "main", oid: null },
@@ -71,7 +63,7 @@ describe("GitHub core repository projections", () => {
   it("shares concurrent lookups and observes external changes at the next lookup", async (t) => {
     const first = coreRepository(t, "/first", "https://github.com/owner/first.git");
     const second = coreRepository(t, "/second", "git@github.com:owner/second.git");
-    const firstRead = deferred();
+    const firstRead = Promise.withResolvers();
     first.readRemotes.mock.mockImplementation(() => firstRead.promise);
     t.mock.method(
       lumine.repositories,
@@ -99,7 +91,7 @@ describe("GitHub core repository projections", () => {
 
   it("drops a matching result that completes after the projection pool is cleared", async (t) => {
     const core = coreRepository(t, "/repository", "https://github.com/owner/repo.git");
-    const read = deferred();
+    const read = Promise.withResolvers();
     core.readRemotes.mock.mockImplementation(() => read.promise);
     t.mock.method(lumine.repositories, "getRepositories", globalThis.mockResult.value([core]));
     t.mock.method(lumine.repositories, "getForPath", () => null);
@@ -113,7 +105,7 @@ describe("GitHub core repository projections", () => {
   });
 
   it("stops the queued reads only after the last pane cancels discovery", async (t) => {
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     const reads = [];
     const repositories = Array.from({ length: 100 }, () => ({
       readRemotes({ signal }) {
@@ -143,7 +135,7 @@ describe("GitHub core repository projections", () => {
   it("checks the registry again before accepting a result and never binds the retired core", async (t) => {
     const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
     const current = coreRepository(t, "/new", "git@github.com:owner/repo.git");
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     old.readRemotes.mock.mockImplementation(() => pending.promise);
     let active = old;
     t.mock.method(lumine.repositories, "getRepositories", () => [active]);
@@ -159,7 +151,7 @@ describe("GitHub core repository projections", () => {
   it("shares replacement discovery with callers awaiting a stale registry", async (t) => {
     const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
     const current = coreRepository(t, "/new", "git@github.com:owner/repo.git");
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     old.readRemotes.mock.mockImplementation(() => pending.promise);
     let active = old;
     t.mock.method(lumine.repositories, "getRepositories", () => [active]);
@@ -180,7 +172,7 @@ describe("GitHub core repository projections", () => {
     const old = coreRepository(t, "/old", "git@github.com:owner/repo.git");
     const current = coreRepository(t, "/current", "git@github.com:elsewhere/repo.git");
     const matching = coreRepository(t, "/match", "git@github.com:owner/repo.git");
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     old.readRemotes.mock.mockImplementation(() => pending.promise);
     t.mock.method(lumine.repositories, "getForPath", () => old);
     t.mock.method(lumine.repositories, "getRepositories", () => [current, matching]);
@@ -202,7 +194,7 @@ describe("GitHub core repository projections", () => {
 
   it("releases both acquired and late-acquired core leases when the pool is cleared", async (t) => {
     const core = coreRepository(t, "/repository", "https://github.com/owner/repo.git");
-    const late = deferred();
+    const late = Promise.withResolvers();
     const disposeCurrent = t.mock.fn();
     const disposeLate = t.mock.fn();
     t.mock.method(lumine.repositories, "getForPath", () => core);

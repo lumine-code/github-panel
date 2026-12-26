@@ -16,12 +16,6 @@ import ChangedFiles from "../../lib/containers/pr-changed-files-container.js";
 import RefHolder from "../../lib/models/ref-holder.js";
 import { setDiffService } from "../../lib/diff-service.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((finish) => (resolve = finish));
-  return { promise, resolve };
-}
-
 function diff(version) {
   const lines = [
     "diff --git a/example.txt b/example.txt",
@@ -71,7 +65,7 @@ describe("mounted PR diff refreshes through the shared ChangesView", () => {
       return patch;
     });
     t.mock.method(window, "fetch", (url, options) => {
-      const request = deferred();
+      const request = Promise.withResolvers();
       requests.push({ ...request, url, options });
       return request.promise;
     });
@@ -311,7 +305,7 @@ describe("mounted PR diff refreshes through the shared ChangesView", () => {
       const first = patches[0];
       await refresh();
       const oldFetch = fetches.mock.calls[1].result;
-      const oldBody = deferred();
+      const oldBody = Promise.withResolvers();
       requests[1].resolve({
         status: 200,
         ok: true,

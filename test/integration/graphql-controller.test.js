@@ -9,13 +9,6 @@ import EmojiReactionsController from "../../lib/controllers/emoji-reactions-cont
 import ObserveModel from "../../lib/views/observe-model.js";
 import { Disposable } from "lumine";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
-}
 function response(data) {
   return { status: 200, headers: { get: () => null }, json: () => Promise.resolve({ data }) };
 }
@@ -57,7 +50,7 @@ describe("native GraphQL data views", () => {
     };
     t.mock.method(lumine.window, "isSpecMode", () => false);
     t.mock.method(window, "fetch", (_url, options) => {
-      const request = { ...deferred(), options };
+      const request = { ...Promise.withResolvers(), options };
       requests.push(request);
       return request.promise;
     });

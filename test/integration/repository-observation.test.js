@@ -23,12 +23,6 @@ import { createViewModel, flushViews, h } from "../../spec/helpers/etch.js";
 import { mount } from "../../lib/etch/view.js";
 import { getDiffService, setDiffService } from "../../lib/diff-service.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((finish) => (resolve = finish));
-  return { promise, resolve };
-}
-
 function repository(t, directory) {
   return {
     getWorkingDirectoryPath: () => directory,
@@ -165,7 +159,7 @@ describe("GitHub repository observation ownership", () => {
 
   it("waits for fresh resumed data before exposing the review model", async (t) => {
     const pool = poolFixture(t, ["/repository"]);
-    const ready = deferred();
+    const ready = Promise.withResolvers();
     pool.contexts.get("/repository").ready = ready.promise;
     const review = view(ReviewsItem, {
       workdir: "/repository",
@@ -202,12 +196,12 @@ describe("GitHub repository observation ownership", () => {
 
   it("follows a replaced context and ignores completion from its old generation", async (t) => {
     const pool = poolFixture(t, ["/repository"]);
-    const first = deferred();
+    const first = Promise.withResolvers();
     pool.contexts.get("/repository").ready = first.promise;
     const onReady = t.mock.fn();
     const observation = new RepositoryObservation({ onReady });
     observation.select(pool, "/repository");
-    const next = deferred();
+    const next = Promise.withResolvers();
     const current = repository(t, "/repository");
     pool.contexts.set("/repository", {
       repository: current,
@@ -253,7 +247,7 @@ describe("GitHub repository observation ownership", () => {
         getRepository: () => pool.contexts.get("/next").repository,
       }),
     );
-    const ready = deferred();
+    const ready = Promise.withResolvers();
     pool.contexts.get("/next").ready = ready.promise;
     const issue = view(IssueishDetailItem, {
       workingDirectory: "/first",
@@ -275,7 +269,7 @@ describe("GitHub repository observation ownership", () => {
   it("does not start a matching scan after a newer issue supersedes the local check", async (t) => {
     const pool = poolFixture(t, ["/repository"]);
     const local = pool.contexts.get("/repository").repository;
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     local.hasGitHubRemote.mock.mockImplementation((_host, owner) =>
       owner === "old" ? pending.promise : Promise.resolve(true),
     );
@@ -299,7 +293,7 @@ describe("GitHub repository observation ownership", () => {
 
   it("cancels a review link when the review changes and ignores its late match", async (t) => {
     const pool = poolFixture(t, ["/repository"]);
-    const found = deferred();
+    const found = Promise.withResolvers();
     pool.getMatchingContext.mock.mockImplementation(() => found.promise);
     const props = {
       workdirContextPool: pool,
@@ -329,8 +323,8 @@ describe("GitHub repository observation ownership", () => {
     pool.getMatchingContext.mock.mockImplementation((_host, owner) =>
       Promise.resolve(pool.contexts.get(`/${owner}`).context),
     );
-    const older = deferred();
-    const latest = deferred();
+    const older = Promise.withResolvers();
+    const latest = Promise.withResolvers();
     pool.contexts.get("/older").ready = older.promise;
     pool.contexts.get("/latest").ready = latest.promise;
     const issue = view(IssueishDetailItem, {
@@ -381,7 +375,7 @@ describe("GitHub repository observation ownership", () => {
 
   it("keeps a mounted repository observation when its renderer disappears and returns", async (t) => {
     const pool = poolFixture(t, ["/repository"]);
-    pool.contexts.get("/repository").ready = deferred().promise;
+    pool.contexts.get("/repository").ready = Promise.withResolvers().promise;
     const element = document.createElement("div");
     const roots = new WeakMap();
     const workspace = {

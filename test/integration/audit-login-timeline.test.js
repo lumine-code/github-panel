@@ -11,13 +11,6 @@ import IssueTimeline from "../../lib/controllers/issue-timeline-controller.js";
 import PullRequestTimeline from "../../lib/controllers/pr-timeline-controller.js";
 import { flushViews } from "../../spec/helpers/etch.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 const credential = (accessToken) => ({
   kind: OAUTH_CREDENTIAL_KIND,
   accessToken,
@@ -74,8 +67,8 @@ describe("GitHub login and timeline audit boundaries", () => {
 
   for (const replacement of [null, "replacement-pat"]) {
     it(`preserves ${replacement === null ? "logout" : "a new PAT"} when an old refresh completes`, async () => {
-      const entered = deferred(),
-        gate = deferred();
+      const entered = Promise.withResolvers(),
+        gate = Promise.withResolvers();
       gates.push(gate);
       model = new GithubLoginModel({
         secrets,
@@ -118,8 +111,8 @@ describe("GitHub login and timeline audit boundaries", () => {
   });
 
   it("keeps a PAT submitted while the refreshed credential is being written", async (t) => {
-    const entered = deferred(),
-      gate = deferred();
+    const entered = Promise.withResolvers(),
+      gate = Promise.withResolvers();
     gates.push(gate);
     model = new GithubLoginModel({
       secrets,
@@ -165,7 +158,7 @@ describe("GitHub login and timeline audit boundaries", () => {
     [PullRequestTimeline, "pullRequest", "PullRequest"],
   ]) {
     it(`loads a second page from the real ${type} timelineItems response shape`, async (t) => {
-      const gate = deferred();
+      const gate = Promise.withResolvers();
       gates.push(gate);
       window.fetch.mock.mockImplementation(() => gate.promise);
       t.mock.method(lumine.window, "isSpecMode", () => false);

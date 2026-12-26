@@ -4,13 +4,6 @@ import assert from "node:assert/strict";
 import { h, createViewHost, flushViews } from "../../spec/helpers/etch.js";
 import ReviewsController from "../../lib/controllers/reviews-controller.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
-}
 function response(data) {
   return { status: 200, headers: { get: () => null }, json: () => Promise.resolve({ data }) };
 }
@@ -31,7 +24,7 @@ describe("mounted review submission draft safety", () => {
     t.mock.method(window, "fetch", (_url, options) => {
       const body = JSON.parse(options.body);
       const name = /\bmutation\s+(\w+)/.exec(body.query)[1];
-      const pending = deferred();
+      const pending = Promise.withResolvers();
       const request = {
         promise: pending.promise,
         settled: false,

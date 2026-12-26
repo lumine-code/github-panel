@@ -10,12 +10,6 @@ const { Disposable } = require("lumine");
 const exec = promisify(execFile);
 const PACKAGE_PATH = path.join(__dirname, "../..");
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((finish) => (resolve = finish));
-  return { promise, resolve };
-}
-
 describe("GitHub initial repository context", () => {
   let loaded, scratch, editor;
 
@@ -26,7 +20,7 @@ describe("GitHub initial repository context", () => {
     lumine.config.set("github-panel.openGitHubTabOnStart", false);
     t.mock.method(lumine.secrets, "get", async () => null);
     t.mock.method(lumine.secrets, "onDidChange", () => new Disposable());
-    loaded = deferred();
+    loaded = Promise.withResolvers();
     t.mock.method(lumine.window, "whenLoaded", () => loaded.promise);
   });
 
@@ -92,7 +86,7 @@ describe("GitHub initial repository context", () => {
       }),
     );
     t.mock.method(lumine.repositories, "add", async () => null);
-    const gates = new Map([...roots, activeFile].map((p) => [p, deferred()]));
+    const gates = new Map([...roots, activeFile].map((p) => [p, Promise.withResolvers()]));
     const discover = t.mock.method(
       lumine.repositories,
       "resolveForPath",
@@ -128,7 +122,7 @@ describe("GitHub initial repository context", () => {
     t.mock.method(lumine.project, "getPaths", globalThis.mockResult.value([]));
     t.mock.method(lumine.repositories, "getActiveRepositoryContext", () => context);
     t.mock.method(lumine.workspace.getCenter(), "getActivePaneItem", () => null);
-    const gates = new Map([first, next].map((p) => [p, deferred()]));
+    const gates = new Map([first, next].map((p) => [p, Promise.withResolvers()]));
     const discover = t.mock.method(
       lumine.repositories,
       "resolveForPath",
@@ -169,7 +163,7 @@ describe("GitHub initial repository context", () => {
       rerender: t.mock.fn(),
     };
     t.mock.method(lumine.repositories, "getActiveRepositoryContext", () => ({}));
-    const gate = deferred();
+    const gate = Promise.withResolvers();
     const discover = t.mock.method(lumine.repositories, "resolveForPath", () => gate.promise);
     const loading = GithubPackage.prototype.resolveStartupContext.call(owner, Promise.resolve(), {
       generation: 1,
@@ -191,9 +185,9 @@ describe("GitHub initial repository context", () => {
   });
 
   it("does not release a new activation when an earlier discovery completes", async (t) => {
-    const oldDiscovery = deferred();
-    const newDiscovery = deferred();
-    const nextLoaded = deferred();
+    const oldDiscovery = Promise.withResolvers();
+    const newDiscovery = Promise.withResolvers();
+    const nextLoaded = Promise.withResolvers();
     lumine.window.whenLoaded.mock.mockImplementation(
       globalThis.mockResult.sequence([loaded.promise, nextLoaded.promise]),
     );

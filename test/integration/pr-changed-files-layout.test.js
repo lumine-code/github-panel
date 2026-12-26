@@ -7,12 +7,6 @@ import { Disposable } from "lumine";
 import { h, flushViews, createViewHost } from "../../spec/helpers/etch.js";
 
 const require = createRequire(import.meta.url);
-function deferred() {
-  let resolve;
-  const promise = new Promise((yes) => (resolve = yes));
-  return { promise, resolve };
-}
-
 function diff(version = 1) {
   return [
     "diff --git a/example.txt b/example.txt",
@@ -53,7 +47,7 @@ describe("PR Changed Files diff layouts", () => {
       return patch;
     });
     t.mock.method(window, "fetch", () => {
-      const request = deferred();
+      const request = Promise.withResolvers();
       requests.push(request);
       return request.promise;
     });

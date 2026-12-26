@@ -6,15 +6,6 @@ import { createViewModel } from "../../spec/helpers/etch.js";
 import { toNativePathSep } from "../../lib/helpers.js";
 
 const require = createRequire(import.meta.url);
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
 function response(t, rawDiff, { status = 200, statusText = "OK", etag = "etag" } = {}) {
   return {
     status,
@@ -66,7 +57,7 @@ describe("PullRequestPatchContainer fetching", () => {
     holder.setDiffService({});
     requests = [];
     t.mock.method(window, "fetch", () => {
-      const request = deferred();
+      const request = Promise.withResolvers();
       requests.push(request);
       return request.promise;
     });
@@ -175,7 +166,7 @@ describe("PullRequestPatchContainer fetching", () => {
 
   it("discards a body that completes after a refetch of the same PR", async (t) => {
     const oldFetch = latestFetch();
-    const body = deferred();
+    const body = Promise.withResolvers();
     const oldResponse = response(t, null);
     oldResponse.text.mock.mockImplementation(() => body.promise);
     requests[0].resolve(oldResponse);
@@ -228,7 +219,7 @@ describe("PullRequestPatchContainer fetching", () => {
 
   it("ignores an obsolete response body failure", async (t) => {
     const oldFetch = latestFetch();
-    const body = deferred();
+    const body = Promise.withResolvers();
     const oldResponse = response(t, null);
     oldResponse.text.mock.mockImplementation(() => body.promise);
     requests[0].resolve(oldResponse);
@@ -282,7 +273,7 @@ describe("PullRequestPatchContainer fetching", () => {
 
   it("does not parse or report a response body after unmounting", async (t) => {
     const fetchPromise = latestFetch();
-    const body = deferred();
+    const body = Promise.withResolvers();
     const fetchedResponse = response(t, null);
     fetchedResponse.text.mock.mockImplementation(() => body.promise);
     requests[0].resolve(fetchedResponse);
@@ -296,10 +287,10 @@ describe("PullRequestPatchContainer fetching", () => {
 
   it("rechecks request identity when the view commits a queued state update", async (t) => {
     const queued = [];
-    const stateQueued = deferred();
+    const stateQueued = Promise.withResolvers();
     container.updateState.mock.mockImplementation((update, callback) => {
       if (typeof update === "function") {
-        const committed = deferred();
+        const committed = Promise.withResolvers();
         queued.push({ update, callback, resolve: committed.resolve });
         stateQueued.resolve();
         return committed.promise;

@@ -5,14 +5,6 @@ import { createRequire } from "node:module";
 import { h, createViewHost, flushViews } from "../../spec/helpers/etch.js";
 
 const require = createRequire(import.meta.url);
-function deferred() {
-  let resolve;
-  const promise = new Promise((finish) => {
-    resolve = finish;
-  });
-  return { promise, resolve };
-}
-
 function response(data) {
   return { status: 200, headers: { get: () => null }, json: async () => ({ data }) };
 }
@@ -59,7 +51,7 @@ describe("GitHub drafts without the patch renderer", () => {
         });
       }
       const body = JSON.parse(options.body);
-      const pending = deferred();
+      const pending = Promise.withResolvers();
       const request = {
         name: /\bmutation\s+(\w+)/.exec(body.query)[1],
         variables: body.variables,

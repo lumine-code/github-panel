@@ -8,12 +8,6 @@ import RemoteSet from "../../lib/models/remote-set.js";
 import { getEndpoint } from "../../lib/models/endpoint.js";
 import { createViewModel, createViewHost, flushViews, h } from "../../spec/helpers/etch.js";
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((complete) => (resolve = complete));
-  return { promise, resolve };
-}
-
 function remote(name, endpoint) {
   return {
     getName: () => name,
@@ -82,8 +76,8 @@ describe("token observer account identity", () => {
     }
 
     it(`clears the ${kind} token on an account switch and ignores a late previous-account read`, async (t) => {
-      const oldRead = deferred();
-      const currentRead = deferred();
+      const oldRead = Promise.withResolvers();
+      const currentRead = Promise.withResolvers();
       const plans = new Map([
         [firstAccount, [Promise.resolve("first-token"), oldRead.promise]],
         [secondAccount, [currentRead.promise]],
@@ -133,7 +127,7 @@ describe("token observer account identity", () => {
     });
 
     it(`retains the ${kind} token when repository metadata changes within the same account`, async (t) => {
-      const nextRead = deferred();
+      const nextRead = Promise.withResolvers();
       const loginModel = {
         onDidUpdate: (callback) => emitter.on("did-update", callback),
         getToken: t.mock.fn(

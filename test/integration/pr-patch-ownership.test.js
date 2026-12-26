@@ -5,15 +5,6 @@ import { h, flushViews } from "../../spec/helpers/etch.js";
 import PullRequestPatchContainer from "../../lib/containers/pr-patch-container.js";
 import { setDiffService } from "../../lib/diff-service.js";
 
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-}
-
 function diff(version) {
   return `diff --git a/example.txt b/example.txt\nindex 1234567..abcdef0 100644\n--- a/example.txt\n+++ b/example.txt\n@@ -1 +1 @@\n-old value\n+new value ${version}\n`;
 }
@@ -36,7 +27,7 @@ describe("mounted PR patch snapshot ownership", () => {
       return patch;
     });
     t.mock.method(window, "fetch", (_url, options) => {
-      const response = deferred();
+      const response = Promise.withResolvers();
       requests.push({ ...response, signal: options.signal });
       return response.promise;
     });
@@ -199,7 +190,7 @@ describe("mounted PR patch snapshot ownership", () => {
 
   it("aborts a body after destruction without constructing a retained snapshot", async () => {
     const pending = fetches.mock.calls.at(-1).result;
-    const body = deferred();
+    const body = Promise.withResolvers();
     requests[0].resolve({
       status: 200,
       ok: true,

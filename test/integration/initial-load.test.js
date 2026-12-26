@@ -8,15 +8,6 @@ import ObserveModel from "../../lib/views/observe-model.js";
 import GraphQLQuery from "../../lib/graphql/query.js";
 import { createViewHost, flushViews, h } from "../../spec/helpers/etch.js";
 
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((yes, no) => {
-    resolve = yes;
-    reject = no;
-  });
-  return { promise, resolve, reject };
-}
-
 function response(data) {
   return { status: 200, headers: { get: () => null }, json: () => Promise.resolve({ data }) };
 }
@@ -100,7 +91,7 @@ describe("GitHub initial presentation consumers", () => {
     endpoint = { getGraphQLRoot: () => "https://api.github.com/graphql" };
     t.mock.method(lumine.window, "isSpecMode", () => false);
     t.mock.method(window, "fetch", (_url, options) => {
-      const request = { ...deferred(), options };
+      const request = { ...Promise.withResolvers(), options };
       requests.push(request);
       return request.promise;
     });
@@ -116,7 +107,7 @@ describe("GitHub initial presentation consumers", () => {
   it("keeps the model hold until its accepted view mounts a nested query", async () => {
     const load = initialLoad();
     const bootstrap = load.retain();
-    const read = deferred();
+    const read = Promise.withResolvers();
     const environment = createEnvironment(endpoint, "token", { initialLoad: load });
     await flushViews(() =>
       host.update(
@@ -153,8 +144,8 @@ describe("GitHub initial presentation consumers", () => {
     const first = initialLoad();
     const next = initialLoad();
     const cached = initialLoad();
-    const oldRead = deferred();
-    const nextRead = deferred();
+    const oldRead = Promise.withResolvers();
+    const nextRead = Promise.withResolvers();
     const oldModel = model();
     const nextModel = model();
     const fetchData = t.mock.fn((active) =>
@@ -184,7 +175,7 @@ describe("GitHub initial presentation consumers", () => {
   it("reports an initial read failure without exposing provisional null data", async (t) => {
     t.mock.method(console, "error", () => {});
     const load = initialLoad();
-    const read = deferred();
+    const read = Promise.withResolvers();
     const error = new Error("Repository read failed");
     await flushViews(() =>
       host.update(
@@ -205,8 +196,8 @@ describe("GitHub initial presentation consumers", () => {
 
   it("does not release a model snapshot superseded before its DOM update", async (t) => {
     const load = initialLoad();
-    const first = deferred();
-    const next = deferred();
+    const first = Promise.withResolvers();
+    const next = Promise.withResolvers();
     const activeModel = model();
     const fetchData = t.mock.fn((_model, parameter) =>
       parameter === "first" ? first.promise : next.promise,
@@ -342,7 +333,7 @@ describe("GitHub initial presentation consumers", () => {
     it(`keeps a cached model handoff pending when ${refresh} change before the DOM flush`, async () => {
       const first = initialLoad();
       const next = initialLoad();
-      const read = deferred();
+      const read = Promise.withResolvers();
       let updateModel,
         view,
         reads = 0;
@@ -421,7 +412,7 @@ describe("GitHub initial presentation consumers", () => {
   it("retains a refreshing model while its accepted view replaces a pending nested query", async () => {
     const load = initialLoad();
     const environment = createEnvironment(endpoint, "token", { initialLoad: load });
-    const read = deferred();
+    const read = Promise.withResolvers();
     let updateModel,
       reads = 0;
     const activeModel = {

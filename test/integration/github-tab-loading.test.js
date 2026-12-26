@@ -11,15 +11,6 @@ import TabPresentation from "../../lib/models/tab-presentation.js";
 import { UNAUTHENTICATED } from "../../lib/shared/token-status.js";
 import { flushViews } from "../../spec/helpers/etch.js";
 
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
 describe("GitHub tab initial presentation", () => {
   let item, repository, emitter, requests, token, remotes, pushing, loginModel;
   const workdir = "C:/github-loading-spec";
@@ -30,8 +21,8 @@ describe("GitHub tab initial presentation", () => {
   beforeEach((t) => {
     emitter = new Emitter();
     requests = new Map();
-    token = deferred();
-    remotes = deferred();
+    token = Promise.withResolvers();
+    remotes = Promise.withResolvers();
     loginModel = { getToken: () => token.promise, onDidUpdate: () => new Disposable() };
     pushing = false;
     const tracking = Branch.createRemoteTracking(
@@ -60,7 +51,7 @@ describe("GitHub tab initial presentation", () => {
     t.mock.method(lumine.window, "isSpecMode", () => false);
     t.mock.method(window, "fetch", (_url, options) => {
       const name = JSON.parse(options.body).query.match(/^query (\w+)/)[1];
-      const read = deferred();
+      const read = Promise.withResolvers();
       requests.set(name, read);
       return read.promise;
     });
@@ -196,8 +187,8 @@ describe("GitHub tab initial presentation", () => {
     const previous = item;
     await item.destroy();
     requests.clear();
-    token = deferred();
-    remotes = deferred();
+    token = Promise.withResolvers();
+    remotes = Promise.withResolvers();
 
     // Inspect the constructor's first presentation, before any queued render.
     item = new GitHubTabItem({ ...previous.props, presentationCache });
@@ -241,8 +232,8 @@ describe("GitHub tab initial presentation", () => {
 
     await item.destroy();
     presentationCache.clear();
-    remotes = deferred();
-    token = deferred();
+    remotes = Promise.withResolvers();
+    token = Promise.withResolvers();
     item = new GitHubTabItem(props);
     assert.equal(item.element.getAttribute("aria-busy"), "true");
     assert.equal(item.element.querySelector(".github-panel-Project-avatar"), null);
