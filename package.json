@@ -9,7 +9,8 @@
     "keymaps",
     "lib",
     "menus",
-    "spec",
+    "spec/helpers",
+    "test/integration",
     "styles",
     "THIRD_PARTY_NOTICES"
   ],
@@ -34,11 +35,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "lumine --test spec",
+    "test": "lumine --test test/integration",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "benchmark": "lumine --test benchmark"
+    "benchmark": "lumine --test benchmark/diff-pipeline.test.js benchmark/rendering.test.js"
   },
   "providedServices": {
     "background-tips.provider": {

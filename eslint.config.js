@@ -130,9 +130,7 @@ module.exports = [
     },
   },
   {
-    // Specs run in the Lumine jasmine runner and import devDependencies.
-    files: ["spec/**", "**/*-spec.js"],
-    languageOptions: { globals: { ...globals.jasmine } },
+    files: ["spec/helpers/**", "test/integration/**", "benchmark/**"],
     rules: {
       "n/no-missing-import": "off",
       "n/no-extraneous-import": "off",

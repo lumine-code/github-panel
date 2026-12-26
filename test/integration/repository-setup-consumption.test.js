@@ -1,0 +1,146 @@
+/** @babel */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import GithubPackage from "../../lib/github-package.js";
+import path from "node:path";
+import os from "node:os";
+import GitHubBlankNoLocal from "../../lib/views/github-blank-nolocal.js";
+import GitHubBlankUninitialized from "../../lib/views/github-blank-uninitialized.js";
+import { flushViews } from "../../spec/helpers/etch.js";
+
+describe("GitHub optional repository setup services", () => {
+  it("routes local setup through its service and preserves a replacement provider", async (t) => {
+    const owner = {
+      openGitPanel: t.mock.fn(),
+      notificationManager: { addWarning: t.mock.fn() },
+      rerender: t.mock.fn(),
+    };
+    const first = {
+      openCloneDialog: t.mock.fn(async () => "first"),
+    };
+    const replacement = {
+      openCloneDialog: t.mock.fn(async () => "next"),
+    };
+    const retired = GithubPackage.prototype.consumeRepositorySetup.call(owner, first);
+    const active = GithubPackage.prototype.consumeRepositorySetup.call(owner, replacement);
+    retired.dispose();
+    assert.equal(owner.rerender.mock.callCount(), 2);
+    const options = { destinationPath: "/chosen" };
+    assert.equal(
+      await GithubPackage.prototype.openRepositorySetup.call(owner, "openCloneDialog", options),
+      "next",
+    );
+    assert.deepEqual(
+      replacement.openCloneDialog.mock.calls.map((call) => call.arguments),
+      [[options]],
+    );
+    assert.equal(owner.openGitPanel.mock.callCount(), 0);
+    active.dispose();
+    assert.equal(owner.rerender.mock.callCount(), 3);
+    assert.equal(
+      await GithubPackage.prototype.openRepositorySetup.call(owner, "openCloneDialog"),
+      null,
+    );
+    assert.equal(owner.notificationManager.addWarning.mock.callCount(), 0);
+    const returned = GithubPackage.prototype.consumeRepositorySetup.call(owner, first);
+    assert.equal(owner.repositorySetup, first);
+    assert.equal(owner.rerender.mock.callCount(), 4);
+    returned.dispose();
+  });
+
+  it("disables generic clone and initialize while their provider is absent and restores them", async () => {
+    const cloneView = new GitHubBlankNoLocal({ repositorySetupAvailable: false });
+    const initializeView = new GitHubBlankUninitialized({ repositorySetupAvailable: false });
+    try {
+      assert.equal(cloneView.element.querySelector(".icon-repo-clone").disabled, true);
+      assert.equal(cloneView.element.querySelector(".icon-repo-create").disabled, false);
+      assert.equal(
+        initializeView.element.querySelector(".github-panel-Blank-tabLink").disabled,
+        true,
+      );
+      await flushViews(async () => {
+        cloneView.update({ repositorySetupAvailable: true });
+        initializeView.update({ repositorySetupAvailable: true });
+      });
+      assert.equal(cloneView.element.querySelector(".icon-repo-clone").disabled, false);
+      assert.equal(
+        initializeView.element.querySelector(".github-panel-Blank-tabLink").disabled,
+        false,
+      );
+    } finally {
+      await cloneView.destroy();
+      await initializeView.destroy();
+    }
+  });
+
+  it("drops exactly the retiring tree selection edge", () => {
+    const owner = {};
+    const previous = GithubPackage.prototype.consumeTreeViewSelection.call(owner, { id: "old" });
+    const selection = { id: "current" };
+    const current = GithubPackage.prototype.consumeTreeViewSelection.call(owner, selection);
+    previous.dispose();
+    assert.equal(owner.treeSelection, selection);
+    current.dispose();
+    assert.equal(owner.treeSelection, null);
+  });
+
+  it("opens publication for its captured directory without following the pinned repository", async (t) => {
+    const directory = path.join(os.tmpdir(), "github-context-directory");
+    const resolve = t.mock.method(lumine.repositories, "resolveForPath", async () => null);
+    const active = t.mock.method(lumine.repositories, "getActiveRepositoryContext", () => {
+      throw new Error("Publication must not use the pinned context");
+    });
+    const owner = {
+      activated: true,
+      activationGeneration: 1,
+      invokeRootController: t.mock.fn(async () => {}),
+      notificationManager: { addError: t.mock.fn() },
+    };
+    await GithubPackage.prototype.openPublishFromContext.call(owner, {
+      entries: [{ path: directory, kind: "directory" }],
+    });
+    assert.deepEqual(
+      resolve.mock.calls.map((call) => call.arguments),
+      [[directory, { refresh: false }]],
+    );
+    assert.deepEqual(
+      owner.invokeRootController.mock.calls.map((call) => call.arguments),
+      [
+        [
+          "openPublishDialog",
+          {
+            localDir: directory,
+            directories: [directory],
+            pathEditable: false,
+          },
+        ],
+      ],
+    );
+    assert.equal(active.mock.callCount(), 0);
+  });
+
+  it("does not reopen a publication dialog after the package is deactivated during discovery", async (t) => {
+    let finish;
+    t.mock.method(
+      lumine.repositories,
+      "resolveForPath",
+      ((value) => () => {
+        return value;
+      })(new Promise((resolve) => (finish = resolve))),
+    );
+    const owner = {
+      activated: true,
+      activationGeneration: 1,
+      invokeRootController: t.mock.fn(),
+      notificationManager: { addError: t.mock.fn() },
+    };
+    const pending = GithubPackage.prototype.openPublishFromContext.call(owner, {
+      entries: [{ path: path.join(os.tmpdir(), "late-discovery"), kind: "directory" }],
+    });
+    await globalThis.flushMicrotasks();
+    owner.activated = false;
+    finish(null);
+    assert.equal(await pending, null);
+    assert.equal(owner.invokeRootController.mock.callCount(), 0);
+  });
+});

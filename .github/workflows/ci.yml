@@ -48,7 +48,7 @@ jobs:
         run: npm pack --dry-run
 
   integration:
-    # Run the whole Jasmine spec suite inside a real Lumine build. The specs use
+    # Run Node integration tests inside a real Lumine build. The specs use
     # the editor runtime (lumine.secrets, lumine.config, the in-spec GraphQL client),
     # and run native rendering and lifecycle behavior on every desktop OS.
     name: Lumine integration specs on ${{ matrix.os }}
@@ -61,8 +61,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      LUMINE_JASMINE_REPORTER: list
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,13 +116,13 @@ jobs:
       - name: Install spec packages
         working-directory: lumine
         run: node script/install-spec-packages.js --package ../github-panel --home "$RUNNER_TEMP/github-panel-spec-home" --github-env "$GITHUB_ENV"
-      - name: Run the Jasmine spec suite on Linux
+      - name: Run Node integration tests on Linux
         if: runner.os == 'Linux'
         working-directory: lumine
         timeout-minutes: 20
-        run: xvfb-run --auto-servernum npm start -- --test ../github-panel/spec
-      - name: Run the Jasmine spec suite on Windows and macOS
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../github-panel/test/integration
+      - name: Run Node integration tests on Windows and macOS
         if: runner.os != 'Linux'
         working-directory: lumine
         timeout-minutes: 20
-        run: npm start -- --test ../github-panel/spec
+        run: node script/test-renderer.js ../github-panel/test/integration
