@@ -88,10 +88,7 @@ describe("GitHub issue dialog presentation", () => {
     );
     assert.equal(accept.disabled, false);
     await lumine.commands.dispatch(input, "core:confirm");
-    assert.deepEqual(
-      request.accept.mock.calls.map((call) => call.arguments),
-      [[url]],
-    );
+    assert.deepEqual(globalThis.callArgs(request.accept), [[url]]);
     await flushViews(async () => root.destroy());
     assert.equal(editor.isDestroyed(), true);
   });

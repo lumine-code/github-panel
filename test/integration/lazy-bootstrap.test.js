@@ -159,6 +159,6 @@ describe("github-panel lazy bootstrap", () => {
       },
     );
     assert.equal(result.error, undefined);
-    assert.ok(result.status === 0, result.stderr || result.stdout);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
   });
 });

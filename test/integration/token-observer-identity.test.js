@@ -1,7 +1,6 @@
 /** @babel */
 import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
 import { Emitter } from "lumine";
 import GitHubTabContainer from "../../lib/containers/github-tab-container.js";
 import CommentDecorationsContainer from "../../lib/containers/comment-decorations-container.js";
@@ -106,11 +105,7 @@ describe("token observer account identity", () => {
       assert.equal(element.textContent, "first-token");
 
       await flushViews(() => host.update(render(secondRemote)));
-      assert.ok(
-        loginModel.getToken.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [secondAccount]),
-        ),
-      );
+      globalThis.assertCalledWith(loginModel.getToken, secondAccount);
       assert.equal(element.textContent, "pending");
       assert.equal(
         uses.some(({ account, token }) => account === secondAccount && token === "first-token"),
@@ -161,9 +156,7 @@ describe("token observer account identity", () => {
       assert.equal(element.querySelector("output"), output);
       assert.equal(element.textContent, "accepted-token");
       assert.equal(
-        loginModel.getToken.mock.calls
-          .map((call) => call.arguments)
-          .every(([account]) => account === firstAccount),
+        globalThis.callArgs(loginModel.getToken).every(([account]) => account === firstAccount),
         true,
       );
       nextRead.resolve("accepted-token");

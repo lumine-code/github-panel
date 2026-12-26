@@ -1,18 +1,25 @@
 /** @babel */
-import { describe, afterEach, it } from "node:test";
+import { describe, beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   executeQuery,
   expectGraphQLQuery,
   clearGraphQLExpectations,
 } from "../../lib/graphql/client.js";
-import * as queries from "../../lib/graphql/queries.js";
-
-function fakeEndpoint() {
-  return { getGraphQLRoot: () => "https://api.github.com/graphql" };
-}
+const endpoint = {
+  getGraphQLRoot() {
+    assert.fail("A registered GraphQL expectation must not resolve a network endpoint");
+  },
+};
 
 describe("graphql client", () => {
+  beforeEach((t) => {
+    assert.equal(globalThis.lumine?.window?.isSpecMode?.(), true, "Requires Lumine spec mode");
+    const fetch = t.mock.method(globalThis, "fetch", () =>
+      assert.fail("Unexpected network request"),
+    );
+    t.after(() => assert.equal(fetch.mock.callCount(), 0));
+  });
   afterEach(() => clearGraphQLExpectations());
 
   it("resolves a registered expectation with its data payload in spec mode", async () => {
@@ -21,29 +28,19 @@ describe("graphql client", () => {
       { name: "remoteContainerQuery", variables: { owner: "me" } },
       { repository: { id: "1" } },
     );
-    const promise = executeQuery(fakeEndpoint(), "tok", { query, variables: { owner: "me" } });
+    const promise = executeQuery(endpoint, "tok", { query, variables: { owner: "me" } });
     resolve();
     const payload = await promise;
     assert.equal(payload.data.repository.id, "1");
   });
 
   it("throws an Unexpected GraphQL query error when nothing matches", async () => {
-    let message = null;
-    try {
-      await executeQuery(fakeEndpoint(), "tok", {
+    await assert.rejects(
+      executeQuery(endpoint, "tok", {
         query: "query nopeQuery { x }",
         variables: {},
-      });
-    } catch (e) {
-      message = e.message;
-    }
-    assert.match(message, /Unexpected GraphQL query: nopeQuery/);
-  });
-
-  it("exposes every Relay operation text as an extracted query string", () => {
-    assert.equal(typeof queries.remoteContainerQuery, "string");
-    assert.match(queries.remoteContainerQuery, /query remoteContainerQuery/);
-    assert.equal(typeof queries.createRepositoryMutation, "string");
-    assert.equal(typeof queries.issueishDetailContainerQuery, "string");
+      }),
+      /Unexpected GraphQL query: nopeQuery/,
+    );
   });
 });

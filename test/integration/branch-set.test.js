@@ -83,13 +83,13 @@ describe("BranchSet", () => {
     });
 
     it("returns empty results for an unknown remote", () => {
-      assert.ok(bs.getPullTargets("unknown", "refs/heads/bar").length === 0);
-      assert.ok(bs.getPushSources("unknown", "refs/heads/bar").length === 0);
+      assert.equal(bs.getPullTargets("unknown", "refs/heads/bar").length, 0);
+      assert.equal(bs.getPushSources("unknown", "refs/heads/bar").length, 0);
     });
 
     it("returns empty results for an unknown ref", () => {
-      assert.ok(bs.getPullTargets("upstream", "refs/heads/unknown").length === 0);
-      assert.ok(bs.getPushSources("origin", "refs/heads/unknown").length === 0);
+      assert.equal(bs.getPullTargets("upstream", "refs/heads/unknown").length, 0);
+      assert.equal(bs.getPushSources("origin", "refs/heads/unknown").length, 0);
     });
 
     it("locates branches that fetch from a remote ref", () => {

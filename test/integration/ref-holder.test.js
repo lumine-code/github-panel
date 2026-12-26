@@ -106,10 +106,10 @@ describe("RefHolder", () => {
     sub = h.observe(callback);
 
     h.setter(1);
-    assert.ok(callback.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [1])));
+    globalThis.assertCalledWith(callback, 1);
 
     h.setter(2);
-    assert.ok(callback.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [2])));
+    globalThis.assertCalledWith(callback, 2);
 
     sub.dispose();
 
@@ -123,7 +123,7 @@ describe("RefHolder", () => {
 
     const callback = t.mock.fn();
     sub = h.observe(callback);
-    assert.ok(callback.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [12])));
+    globalThis.assertCalledWith(callback, 12);
   });
 
   it("does not notify subscribers when it is assigned the same value", (t) => {

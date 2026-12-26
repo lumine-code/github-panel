@@ -95,17 +95,14 @@ describe("GitHub pane item restoration", () => {
         item.getElement().querySelector("[role=status]").textContent,
         "Unable to load GitHub.",
       );
-      assert.deepEqual(
-        notify.mock.calls.map((call) => call.arguments),
+      assert.deepEqual(globalThis.callArgs(notify), [
         [
-          [
-            "Unable to load GitHub.",
-            {
-              detail: "GitHub renderer failed",
-            },
-          ],
+          "Unable to load GitHub.",
+          {
+            detail: "GitHub renderer failed",
+          },
         ],
-      );
+      ]);
 
       await pane.destroyItem(item, true);
       await lumine.commands.dispatch(target, "github-panel:toggle");
@@ -225,7 +222,7 @@ describe("GitHub pane item restoration", () => {
     });
   }
 
-  it("restores the selected pull request tab through its registered deserializer", async (t) => {
+  it("restores the selected pull request tab through its registered deserializer", (t) => {
     t.mock.method(lumine.packages, "hasActivatedInitialPackages", () => false);
     lumine.packages.loadPackage(PACKAGE_PATH);
     const state = {

@@ -1,7 +1,6 @@
 /** @babel */
 import { it, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
 import { createRequire } from "node:module";
 import { h, createViewHost, flushViews } from "../../spec/helpers/etch.js";
 import ReviewsContainer from "../../lib/containers/reviews-container.js";
@@ -197,11 +196,7 @@ describe("native review thread ownership", () => {
       await flushViews(() => element.querySelector('[data-diff-view="side-by-side"]').click());
       assert.equal(element.querySelectorAll("[data-diff-side]").length, 2);
       element.querySelector(".github-panel-Review-nav .icon-diff").click();
-      assert.ok(
-        props.openDiff.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, ["example.txt", 3]),
-        ),
-      );
+      globalThis.assertCalledWith(props.openDiff, "example.txt", 3);
       props = { ...props, contextLines: 1 };
       await flushViews(() => host.update(h(ReviewsView, props)));
       assert.equal(

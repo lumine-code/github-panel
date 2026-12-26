@@ -12,18 +12,15 @@ describe("Git operation error notifications", () => {
   it("keeps the operation context when a command could not start", () => {
     const detail = String.raw`Cannot run Git in C:\data\[project]\_worktree_`;
     reportGitOperationError({ outcome: "not-started", message: detail }, "Unable to pull");
-    assert.deepEqual(
-      lumine.notifications.addWarning.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(lumine.notifications.addWarning), [
       [
-        [
-          "Unable to pull",
-          {
-            detail,
-            dismissable: true,
-          },
-        ],
+        "Unable to pull",
+        {
+          detail,
+          dismissable: true,
+        },
       ],
-    );
+    ]);
     assert.equal(lumine.notifications.addError.mock.callCount(), 0);
   });
 
@@ -32,18 +29,15 @@ describe("Git operation error notifications", () => {
       { message: "exit 1", stderr: "<b>literal stderr</b>" },
       "Unable to push",
     );
-    assert.deepEqual(
-      lumine.notifications.addError.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(lumine.notifications.addError), [
       [
-        [
-          "Unable to push",
-          {
-            detail: "<b>literal stderr</b>",
-            dismissable: true,
-          },
-        ],
+        "Unable to push",
+        {
+          detail: "<b>literal stderr</b>",
+          dismissable: true,
+        },
       ],
-    );
+    ]);
   });
 
   it("keeps a user cancellation silent", () => {

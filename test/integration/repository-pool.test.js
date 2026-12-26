@@ -139,7 +139,7 @@ describe("GitHub core repository projections", () => {
     read.resolve(core.snapshot.remotes);
     const context = await matching;
     assert.equal(context.getRepository(), pool.getAbsentRepository());
-    assert.ok(pool.contexts.size === 0);
+    assert.equal(pool.contexts.size, 0);
   });
 
   it("releases both acquired and late-acquired core leases when the pool is cleared", async (t) => {

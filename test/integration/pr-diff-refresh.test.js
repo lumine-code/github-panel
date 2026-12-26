@@ -325,7 +325,7 @@ describe("mounted PR diff refreshes through the shared ChangesView", () => {
       };
       await flushViews(() => host.update(h(ChangedFiles, props)));
       await settle();
-      assert.ok(editors().length === 0);
+      assert.equal(editors().length, 0);
       assert.equal(element.querySelector(".github-panel-Loader") !== null, true);
       assert.equal(
         previous.every(({ editor, buffer }) => editor.isDestroyed() && buffer.isDestroyed()),

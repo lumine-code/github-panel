@@ -26,10 +26,7 @@ describe("GitHub Markdown context command targets", () => {
       view.element.querySelector("strong"),
       "github-panel:open-link-in-new-tab",
     );
-    assert.deepEqual(
-      view.props.openIssueishLinkInNewTab.mock.calls.map((call) => call.arguments),
-      [[url]],
-    );
+    assert.deepEqual(globalThis.callArgs(view.props.openIssueishLinkInNewTab), [[url]]);
   });
 
   it("opens the link containing the clicked child in the same tab", () => {
@@ -37,10 +34,9 @@ describe("GitHub Markdown context command targets", () => {
       view.element.querySelector("strong"),
       "github-panel:open-link-in-this-tab",
     );
-    assert.deepEqual(
-      view.props.switchToIssueish.mock.calls.map((call) => call.arguments),
-      [["owner", "repository", 42]],
-    );
+    assert.deepEqual(globalThis.callArgs(view.props.switchToIssueish), [
+      ["owner", "repository", 42],
+    ]);
   });
 
   it("opens the link containing the clicked child in the browser", () => {
@@ -48,9 +44,6 @@ describe("GitHub Markdown context command targets", () => {
       view.element.querySelector("strong"),
       "github-panel:open-link-in-browser",
     );
-    assert.deepEqual(
-      view.props.openLinkInBrowser.mock.calls.map((call) => call.arguments),
-      [[url]],
-    );
+    assert.deepEqual(globalThis.callArgs(view.props.openLinkInBrowser), [[url]]);
   });
 });

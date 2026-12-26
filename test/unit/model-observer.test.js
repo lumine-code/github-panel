@@ -1,39 +1,28 @@
-/** @babel */
-import { mock, describe, beforeEach, afterEach, it } from "node:test";
-import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
+"use strict";
+
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { isDeepStrictEqual } = require("node:util");
 // Ported from pulsar-edit/github test/models/model-observer.test.js.
-import { Emitter } from "lumine";
-import ModelObserver from "../../lib/models/model-observer.js";
+const { EventEmitter } = require("node:events");
+const { default: ModelObserver } = require("../../lib/models/model-observer.js");
 
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
-async function until(predicate) {
-  for (let tick = 0; tick < 10000; tick++) {
-    if (predicate()) return;
-    await Promise.resolve();
-  }
-  throw new Error("Model refresh did not finish");
+function sequence(...values) {
+  return () => values.shift();
 }
 
 class Model {
-  constructor(a, b) {
+  constructor(mock, a, b) {
     this.a = a;
     this.b = b;
-    this.emitter = new Emitter();
+    this.emitter = new EventEmitter();
     this.fetchA = mock.fn(() => Promise.resolve(this.a));
     this.fetchB = mock.fn(() => Promise.resolve(this.b));
   }
 
   onDidUpdate(cb) {
-    return this.emitter.on("did-update", cb);
+    this.emitter.on("did-update", cb);
+    return { dispose: () => this.emitter.off("did-update", cb) };
   }
 
   didUpdate() {
@@ -41,7 +30,7 @@ class Model {
   }
 
   destroy() {
-    this.emitter.dispose();
+    this.emitter.removeAllListeners();
   }
 }
 
@@ -49,8 +38,8 @@ describe("ModelObserver", () => {
   let model1, model2, observer, fetchDataStub, didUpdateStub;
 
   beforeEach((t) => {
-    model1 = new Model("a", "b");
-    model2 = new Model("A", "B");
+    model1 = new Model(t.mock, "a", "b");
+    model2 = new Model(t.mock, "A", "B");
     didUpdateStub = t.mock.fn();
     fetchDataStub = t.mock.fn(async (model) => ({
       a: await model.fetchA(),
@@ -140,9 +129,9 @@ describe("ModelObserver", () => {
     // second fetchData not yet called
     assert.equal(fetchDataStub.mock.callCount(), 1);
 
-    assert.ok(didUpdateStub.mock.callCount() === 0);
+    assert.equal(didUpdateStub.mock.callCount(), 0);
     await observer.lastFetchDataPromise;
-    assert.ok(didUpdateStub.mock.callCount() === 0);
+    assert.equal(didUpdateStub.mock.callCount(), 0);
     // second fetchData started immediately after the previous one ends
     assert.equal(fetchDataStub.mock.callCount(), 2);
 
@@ -172,9 +161,9 @@ describe("ModelObserver", () => {
     // no updates triggered immediate fetches
     assert.equal(fetchDataStub.mock.callCount(), 1);
 
-    assert.ok(didUpdateStub.mock.callCount() === 0);
+    assert.equal(didUpdateStub.mock.callCount(), 0);
     await observer.lastFetchDataPromise;
-    assert.ok(didUpdateStub.mock.callCount() === 0);
+    assert.equal(didUpdateStub.mock.callCount(), 0);
     // second fetchData started immediately after the previous one ends
     assert.equal(fetchDataStub.mock.callCount(), 2);
 
@@ -187,19 +176,15 @@ describe("ModelObserver", () => {
   it("keeps accepted repository data while a queued update supersedes an older local diff", async () => {
     await observer.setActiveModel(model1);
     const accepted = observer.getActiveModelData();
-    const stale = deferred();
-    const latest = deferred();
-    fetchDataStub.mock.mockImplementation(
-      (
-        (values) => () =>
-          values.shift()
-      )([stale.promise, latest.promise]),
-    );
+    const stale = Promise.withResolvers();
+    const latest = Promise.withResolvers();
+    fetchDataStub.mock.mockImplementation(sequence(stale.promise, latest.promise));
     didUpdateStub.mock.resetCalls();
     model1.didUpdate();
     model1.didUpdate();
     stale.resolve({ a: "old local diff", b: "unchanged file and PR SHA" });
-    await until(() => fetchDataStub.mock.callCount() === 3);
+    await observer.getLastModelDataRefreshPromise();
+    assert.equal(fetchDataStub.mock.callCount(), 3);
 
     assert.equal(observer.getActiveModelData(), accepted);
     assert.equal(didUpdateStub.mock.callCount(), 0);
@@ -219,20 +204,16 @@ describe("ModelObserver", () => {
     it(`keeps accepted data during a live ${error.code || error.name} and publishes its pending replacement`, async (t) => {
       await observer.setActiveModel(model1);
       const accepted = observer.getActiveModelData();
-      const superseded = deferred();
-      const latest = deferred();
-      fetchDataStub.mock.mockImplementation(
-        (
-          (values) => () =>
-            values.shift()
-        )([superseded.promise, latest.promise]),
-      );
+      const superseded = Promise.withResolvers();
+      const latest = Promise.withResolvers();
+      fetchDataStub.mock.mockImplementation(sequence(superseded.promise, latest.promise));
       didUpdateStub.mock.resetCalls();
       t.mock.method(console, "error", () => {});
       model1.didUpdate();
       model1.didUpdate();
       superseded.reject(error);
-      await until(() => fetchDataStub.mock.callCount() === 3);
+      await observer.getLastModelDataRefreshPromise();
+      assert.equal(fetchDataStub.mock.callCount(), 3);
 
       assert.equal(observer.getActiveModelData(), accepted);
       assert.equal(didUpdateStub.mock.callCount(), 0);
@@ -264,14 +245,9 @@ describe("ModelObserver", () => {
 
   it("clears accepted data for a terminal repository failure with an abort name and pending read", async () => {
     await observer.setActiveModel(model1);
-    const terminal = deferred();
-    const replacement = deferred();
-    fetchDataStub.mock.mockImplementation(
-      (
-        (values) => () =>
-          values.shift()
-      )([terminal.promise, replacement.promise]),
-    );
+    const terminal = Promise.withResolvers();
+    const replacement = Promise.withResolvers();
+    fetchDataStub.mock.mockImplementation(sequence(terminal.promise, replacement.promise));
     didUpdateStub.mock.resetCalls();
     model1.didUpdate();
     model1.didUpdate();
@@ -281,7 +257,8 @@ describe("ModelObserver", () => {
         name: "AbortError",
       }),
     );
-    await until(() => fetchDataStub.mock.callCount() === 3);
+    await observer.getLastModelDataRefreshPromise();
+    assert.equal(fetchDataStub.mock.callCount(), 3);
 
     assert.equal(observer.getActiveModelData(), null);
     assert.deepEqual(
@@ -295,12 +272,9 @@ describe("ModelObserver", () => {
 
   it("does not restore an aborted model after a different model has published data", async () => {
     await observer.setActiveModel(model1);
-    const old = deferred();
+    const old = Promise.withResolvers();
     fetchDataStub.mock.mockImplementation(
-      (
-        (values) => () =>
-          values.shift()
-      )([old.promise, Promise.resolve({ a: "current", b: "account" })]),
+      sequence(old.promise, Promise.resolve({ a: "current", b: "account" })),
     );
     const oldRefresh = observer.refreshModelData();
     await observer.setActiveModel(model2);
@@ -346,7 +320,7 @@ describe("ModelObserver", () => {
 
   it("clears unavailable repository data and recovers on the next update", async (t) => {
     await observer.setActiveModel(model1);
-    const request = deferred();
+    const request = Promise.withResolvers();
     fetchDataStub.mock.mockImplementation(() => request.promise);
     t.mock.method(console, "error", () => {});
     model1.didUpdate();
@@ -362,11 +336,7 @@ describe("ModelObserver", () => {
     assert.equal(console.error.mock.callCount(), 0);
     assert.deepEqual(didUpdateStub.mock.calls.at(-1).arguments, [model1]);
 
-    fetchDataStub.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(Promise.resolve({ a: "moved", b: "repository" })),
-    );
+    fetchDataStub.mock.mockImplementation(async () => ({ a: "moved", b: "repository" }));
     model1.didUpdate();
     await observer.getLastModelDataRefreshPromise();
     assert.deepEqual(observer.getActiveModelData(), { a: "moved", b: "repository" });
@@ -375,11 +345,7 @@ describe("ModelObserver", () => {
   it("reports an unexpected background read failure and keeps the last valid data", async (t) => {
     await observer.setActiveModel(model1);
     const error = new Error("Permission denied reading Git config");
-    fetchDataStub.mock.mockImplementation(
-      ((value) => () => {
-        return value;
-      })(Promise.reject(error)),
-    );
+    fetchDataStub.mock.mockImplementation(() => Promise.reject(error));
     t.mock.method(console, "error", () => {});
     model1.didUpdate();
 
@@ -394,7 +360,7 @@ describe("ModelObserver", () => {
 
   it("clears data when repository destruction aborts an in-flight read", async (t) => {
     await observer.setActiveModel(model1);
-    const request = deferred();
+    const request = Promise.withResolvers();
     fetchDataStub.mock.mockImplementation(() => request.promise);
     t.mock.method(console, "error", () => {});
     model1.didUpdate();
@@ -409,7 +375,7 @@ describe("ModelObserver", () => {
   });
 
   it("does not restore a model cleared while its read is in flight", async () => {
-    const request = deferred();
+    const request = Promise.withResolvers();
     fetchDataStub.mock.mockImplementation(() => request.promise);
     const refresh = observer.setActiveModel(model1);
     observer.setActiveModel(null);
@@ -424,14 +390,11 @@ describe("ModelObserver", () => {
 
   for (const outcome of ["resolve", "reject"]) {
     it(`does not drain a new model's queued refresh when an old read ${outcome}s`, async (t) => {
-      const oldRequest = deferred();
-      const currentRequest = deferred();
-      const queuedRequest = deferred();
+      const oldRequest = Promise.withResolvers();
+      const currentRequest = Promise.withResolvers();
+      const queuedRequest = Promise.withResolvers();
       fetchDataStub.mock.mockImplementation(
-        (
-          (values) => () =>
-            values.shift()
-        )([oldRequest.promise, currentRequest.promise, queuedRequest.promise]),
+        sequence(oldRequest.promise, currentRequest.promise, queuedRequest.promise),
       );
       t.mock.method(console, "error", () => {});
       const oldRefresh = observer.setActiveModel(model1);
@@ -459,7 +422,7 @@ describe("ModelObserver", () => {
 
   for (const outcome of ["resolve", "reject"]) {
     it(`discards a read that ${outcome}s after the observer is destroyed`, async (t) => {
-      const request = deferred();
+      const request = Promise.withResolvers();
       fetchDataStub.mock.mockImplementation(() => request.promise);
       t.mock.method(console, "error", () => {});
       const refresh = observer.setActiveModel(model1);

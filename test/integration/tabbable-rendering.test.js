@@ -44,7 +44,7 @@ describe("Tabbable native controls", () => {
     assert.equal(buttons[0].parentElement, buttons[1].parentElement);
     assert.equal(buttons[0].parentElement.children.length, 2);
     assert.equal(buttons[0].tabIndex, -1);
-    assert.ok(buttons[0].children.length === 0);
+    assert.equal(buttons[0].children.length, 0);
   });
 
   it("updates button text and the native disabled state without replacing the control", async (t) => {
@@ -119,7 +119,7 @@ describe("Tabbable native controls", () => {
     await flushViews(async () => root.destroy());
     assert.equal(commands.canDispatch(cancel, "core:focus-next"), false);
     assert.equal(commands.canDispatch(publish, "core:focus-previous"), false);
-    assert.ok(tabGroup.nodesByElement.size === 0);
+    assert.equal(tabGroup.nodesByElement.size, 0);
   });
 
   it("binds class controls to their DOM root and refreshes a changed command registry", async () => {
@@ -181,6 +181,6 @@ describe("Tabbable native controls", () => {
     retainedView.rootRef.setter(document.createElement("button"));
     assert.equal(replacement.canDispatch(owner, "core:focus-next"), false);
     assert.equal(replacement.canDispatch(retainedView.rootRef.get(), "core:focus-next"), false);
-    assert.ok(tabGroup.nodesByElement.size === 0);
+    assert.equal(tabGroup.nodesByElement.size, 0);
   });
 });

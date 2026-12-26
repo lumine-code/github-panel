@@ -136,7 +136,7 @@ describe("mounted PR patch snapshot ownership", () => {
         patches.every((patch) => patch.getBuffer().isDestroyed()),
         true,
       );
-      assert.ok(container.ownedPatches.size === 0);
+      assert.equal(container.ownedPatches.size, 0);
     },
   );
 
@@ -212,7 +212,7 @@ describe("mounted PR patch snapshot ownership", () => {
     body.resolve(diff(0));
     await pending;
     assert.equal(build.mock.callCount(), 0);
-    assert.ok(container.ownedPatches.size === 0);
+    assert.equal(container.ownedPatches.size, 0);
   });
 
   it("respects an explicit zero rendering threshold", async () => {

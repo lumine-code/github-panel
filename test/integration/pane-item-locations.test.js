@@ -88,14 +88,8 @@ describe("GitHub pane item locations", () => {
       ),
     };
     assert.equal(ReviewsItem.reveal(workspace, uri), host);
-    assert.deepEqual(
-      workspace.getPaneItemForURI.mock.calls.map((call) => call.arguments),
-      [[uri]],
-    );
-    assert.deepEqual(
-      workspace.showDockItem.mock.calls.map((call) => call.arguments),
-      [[host]],
-    );
+    assert.deepEqual(globalThis.callArgs(workspace.getPaneItemForURI), [[uri]]);
+    assert.deepEqual(globalThis.callArgs(workspace.showDockItem), [[host]]);
   });
 
   it("provides serializable hosts for GitHub pane items", () => {

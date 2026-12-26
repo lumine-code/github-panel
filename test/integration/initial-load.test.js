@@ -50,7 +50,7 @@ describe("GitHub initial presentation data", () => {
     load.fail(new Error("Late failure"));
     assert.equal(load.ready, true);
     assert.equal(load.error, error);
-    assert.ok(load.pending.size === 0);
+    assert.equal(load.pending.size, 0);
     assert.equal(changed.mock.callCount(), 1);
 
     const abandoned = new InitialLoad({ onChange: changed });

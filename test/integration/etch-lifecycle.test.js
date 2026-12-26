@@ -132,7 +132,7 @@ describe("github-panel native Etch lifecycle", () => {
     await settle();
     await queued;
     assert.equal(renders, beforeDestroy);
-    assert.ok(reads === 0);
+    assert.equal(reads, 0);
     assert.equal(callbacks.mock.callCount(), 0);
     assert.equal(childDestructions, 1);
     assert.equal(child.destroyed, true);
@@ -256,10 +256,10 @@ describe("github-panel native Etch lifecycle", () => {
     await settle();
     assert.equal(oldLayer.isDestroyed(), true);
     assert.equal(layer.getMarkerCount(), 1);
-    assert.ok(first.getDecorations({ class: "etch-lifecycle-highlight" }).length === 0);
+    assert.equal(first.getDecorations({ class: "etch-lifecycle-highlight" }).length, 0);
     assert.equal(second.getDecorations({ class: "etch-lifecycle-highlight" }).length, 1);
     await layerView.destroy();
-    assert.ok(second.getDecorations({ class: "etch-lifecycle-highlight" }).length === 0);
+    assert.equal(second.getDecorations({ class: "etch-lifecycle-highlight" }).length, 0);
   });
 
   it("unwinds already-created editors when a later child fails to initialize", (t) => {
@@ -432,10 +432,7 @@ describe("github-panel native Etch lifecycle", () => {
     await successful;
     assert.equal(healthy.element.textContent, "healthy");
     assert.equal(broken.element.textContent, "before");
-    assert.deepEqual(
-      reported.mock.calls.map((call) => call.arguments),
-      [["Native panel update failed", error]],
-    );
+    assert.deepEqual(globalThis.callArgs(reported), [["Native panel update failed", error]]);
     assert.equal(callback.mock.callCount(), 0);
     await broken.updateState({ fail: false, value: "recovered" });
     await settle();
@@ -472,10 +469,7 @@ describe("github-panel native Etch lifecycle", () => {
     await rejection;
     await success;
     assert.equal(healthyReads, 1);
-    assert.deepEqual(
-      reported.mock.calls.map((call) => call.arguments),
-      [["Native panel update failed", error]],
-    );
+    assert.deepEqual(globalThis.callArgs(reported), [["Native panel update failed", error]]);
     await broken.updateState({ fail: false, value: "recovered" });
     await settle();
     assert.equal(broken.element.textContent, "recovered");

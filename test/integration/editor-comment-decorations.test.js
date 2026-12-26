@@ -74,13 +74,10 @@ describe("review comments positioned in an editor", () => {
       closed,
     ]);
     controller.render();
-    assert.deepEqual(
-      lookup.mock.calls.map((call) => call.arguments),
-      [
-        [path.join(workdir, "src", "closed.txt"), { exact: true }],
-        [openPath, { exact: true }],
-      ],
-    );
+    assert.deepEqual(globalThis.callArgs(lookup), [
+      [path.join(workdir, "src", "closed.txt"), { exact: true }],
+      [openPath, { exact: true }],
+    ]);
     const [visible, render] = controller.props.renderPositions.mock.calls.at(0).arguments;
     assert.deepEqual(visible, threads);
     const translations = new Map([[path.join("src", "open.txt"), {}]]);

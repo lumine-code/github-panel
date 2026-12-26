@@ -1,8 +1,9 @@
-/** @babel */
-import { describe, beforeEach, afterEach, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/refresher.test.js.
-import Refresher from "../../lib/models/refresher.js";
+const { default: Refresher } = require("../../lib/models/refresher.js");
 
 describe("Refresher", () => {
   let refresher;

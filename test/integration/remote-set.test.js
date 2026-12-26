@@ -14,7 +14,7 @@ describe("RemoteSet", () => {
   it("creates an empty set", () => {
     const set = new RemoteSet();
     assert.equal(set.isEmpty(), true);
-    assert.ok(set.size() === 0);
+    assert.equal(set.size(), 0);
   });
 
   it("creates a set containing one or more Remotes", () => {
@@ -61,7 +61,7 @@ describe("RemoteSet", () => {
     const chosen = set.matchingGitHubRepository("xxx", "yyy");
     assert.deepEqual(chosen.map((remote) => remote.getName()).sort(), ["yes1", "yes2"]);
 
-    assert.ok(set.matchingGitHubRepository("no", "no").length === 0);
+    assert.equal(set.matchingGitHubRepository("no", "no").length, 0);
   });
 
   describe("the most-used protocol", () => {

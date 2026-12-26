@@ -1,8 +1,9 @@
-/** @babel */
-import { describe, beforeEach, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/endpoint.test.js.
-import { getEndpoint } from "../../lib/models/endpoint.js";
+const { getEndpoint } = require("../../lib/models/endpoint.js");
 
 describe("Endpoint", () => {
   describe("on dotcom", () => {

@@ -52,13 +52,10 @@ describe("GitHub PaneItemHost", () => {
       uri = "example://next";
       events.emit("uri");
       events.emit("uri");
-      assert.deepEqual(
-        changed.mock.calls.map((call) => call.arguments),
-        [
-          [{ oldURI: "example://restored", newURI: "example://resolved" }],
-          [{ oldURI: "example://resolved", newURI: "example://next" }],
-        ],
-      );
+      assert.deepEqual(globalThis.callArgs(changed), [
+        [{ oldURI: "example://restored", newURI: "example://resolved" }],
+        [{ oldURI: "example://resolved", newURI: "example://next" }],
+      ]);
       assert.equal(workspace.getPaneItemForURI("example://resolved"), undefined);
       assert.equal(workspace.getPaneItemForURI(uri), host);
     } finally {
@@ -170,7 +167,7 @@ describe("GitHub PaneItemHost", () => {
     host.destroy();
   });
 
-  it("rejects a different second view and destroys a view supplied after destroy", async (t) => {
+  it("rejects a different second view and destroys a view supplied after destroy", (t) => {
     const host = PaneItemHost.create("example", {
       serializeFallback: () => ({ deserializer: "Example" }),
     });

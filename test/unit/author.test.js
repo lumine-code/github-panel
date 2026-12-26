@@ -1,8 +1,13 @@
-/** @babel */
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/author.test.js.
-import Author, { nullAuthor, NO_REPLY_GITHUB_EMAIL } from "../../lib/models/author.js";
+const {
+  default: Author,
+  nullAuthor,
+  NO_REPLY_GITHUB_EMAIL,
+} = require("../../lib/models/author.js");
 
 describe("Author", () => {
   it("recognizes the no-reply GitHub email address", () => {
@@ -64,7 +69,7 @@ describe("Author", () => {
     const a1 = new Author("same@same.com", "One");
     const a2 = new Author("same@same.com", "Two", "two");
 
-    assert.ok(Author.compare(a0, a0) === 0);
+    assert.equal(Author.compare(a0, a0), 0);
     assert.equal(Author.compare(a0, a1), 1);
     assert.equal(Author.compare(a1, a2), -1);
     assert.equal(Author.compare(a0, nullAuthor), 1);

@@ -83,10 +83,7 @@ describe("GitHub publication command context", () => {
       })(Object.assign(new Error("Not saved yet"), { code: "ENOENT" })),
     );
     assert.deepEqual(await publishDirectories(context, stat), [path.dirname(filePath)]);
-    assert.deepEqual(
-      stat.mock.calls.map((call) => call.arguments),
-      [[filePath]],
-    );
+    assert.deepEqual(globalThis.callArgs(stat), [[filePath]]);
   });
 
   it("preserves filesystem failures other than a missing new document", async () => {
@@ -126,10 +123,7 @@ describe("GitHub publication command context", () => {
     const context = { entries: [{ path: path.join(root, "chosen.txt") }] };
     const parseRemote = () => ({ host: "github.com", namespace: "owner" });
     assert.equal(canPublishContext(context, repositories, parseRemote), false);
-    assert.deepEqual(
-      repositories.getForPath.mock.calls.map((call) => call.arguments),
-      [[context.entries[0].path]],
-    );
+    assert.deepEqual(globalThis.callArgs(repositories.getForPath), [[context.entries[0].path]]);
     refs.initialized = false;
     assert.equal(canPublishContext(context, repositories, parseRemote), true);
     assert.equal(canPublishContext({ entries: [] }, repositories, parseRemote), true);

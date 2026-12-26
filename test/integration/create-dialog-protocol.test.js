@@ -71,7 +71,7 @@ describe("GitHub create dialog protocol ownership", () => {
     assert.equal(config.get("github-panel.remoteFetchProtocol"), "ssh");
     assert.equal(config.get("git-panel.remoteFetchProtocol"), "https");
     assert.deepEqual(
-      set.mock.calls.map((call) => call.arguments).map(([key]) => key),
+      globalThis.callArgs(set).map(([key]) => key),
       ["github-panel.remoteFetchProtocol"],
     );
     await controller.accept();

@@ -1,7 +1,11 @@
-/** @babel */
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { translateLinesGivenDiff, diffPositionToFilePosition } from "../../lib/whats-my-line.js";
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  translateLinesGivenDiff,
+  diffPositionToFilePosition,
+} = require("../../lib/whats-my-line.js");
 
 describe("review comment line translation", () => {
   it("translates structured local diff records and invalidates deleted rows", () => {

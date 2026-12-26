@@ -1,7 +1,6 @@
 /** @babel */
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
@@ -124,7 +123,7 @@ describe("GitHub initial repository context", () => {
     await globalThis.flushMicrotasks();
 
     assert.deepEqual(
-      discover.mock.calls.map((call) => call.arguments),
+      globalThis.callArgs(discover),
       [...roots, activeFile].map((p) => [p, { refresh: false }]),
     );
     for (const root of roots) gates.get(root).resolve(null);
@@ -166,12 +165,7 @@ describe("GitHub initial repository context", () => {
     gates.get(first).resolve(null);
     await globalThis.flushMicrotasks();
 
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        discover.mock.calls,
-        [next, { refresh: false }],
-      ),
-    );
+    globalThis.assertCalledWith(discover, next, { refresh: false });
     assert.equal(main.startupContextPending, true);
     gates.get(next).resolve(null);
     await main.startupContextReadyPromise;
@@ -245,12 +239,7 @@ describe("GitHub initial repository context", () => {
     loaded.resolve();
     await main.startupContextReadyPromise;
 
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        discover.mock.calls,
-        [scratch, { refresh: false }],
-      ),
-    );
+    globalThis.assertCalledWith(discover, scratch, { refresh: false });
     assert.equal(
       path.normalize(
         lumine.repositories.getActiveRepositoryContext().repository.getWorkingDirectory(),

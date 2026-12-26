@@ -118,7 +118,7 @@ describe("GitHub repository observation ownership", () => {
     await review.destroy();
     assert.equal(pool.counts.get("/repository"), 1);
     active.dispose();
-    assert.ok(pool.counts.get("/repository") === 0);
+    assert.equal(pool.counts.get("/repository"), 0);
   });
 
   it("copies the current issue resource and tab and detects navigation back to the original URI", async (t) => {
@@ -152,17 +152,14 @@ describe("GitHub repository observation ownership", () => {
     assert.equal(host.getURI(), firstURI);
     assert.equal(lumine.workspace.getPaneItemForURI(firstURI), host);
     assert.equal(lumine.workspace.getPaneItemForURI(copy.getURI()), undefined);
-    assert.deepEqual(
-      changed.mock.calls.map((call) => call.arguments),
-      [
-        [{ oldURI: firstURI, newURI: copy.getURI() }],
-        [{ oldURI: copy.getURI(), newURI: firstURI }],
-      ],
-    );
+    assert.deepEqual(globalThis.callArgs(changed), [
+      [{ oldURI: firstURI, newURI: copy.getURI() }],
+      [{ oldURI: copy.getURI(), newURI: firstURI }],
+    ]);
     assert.ok(host.getPaneItemRevision() > 0);
     copy.destroy();
     host.destroy();
-    assert.ok(pool.counts.get("/repository") === 0);
+    assert.equal(pool.counts.get("/repository"), 0);
   });
 
   it("waits for fresh resumed data before exposing the review model", async (t) => {
@@ -196,10 +193,10 @@ describe("GitHub repository observation ownership", () => {
       repository: pool.contexts.get("/second").repository,
     });
     root.render();
-    assert.ok(pool.counts.get("/first") === 0);
+    assert.equal(pool.counts.get("/first"), 0);
     assert.equal(pool.counts.get("/second"), 1);
     await root.destroy();
-    assert.ok(pool.counts.get("/second") === 0);
+    assert.equal(pool.counts.get("/second"), 0);
   });
 
   it("follows a replaced context and ignores completion from its old generation", async (t) => {
@@ -222,13 +219,10 @@ describe("GitHub repository observation ownership", () => {
     assert.equal(onReady.mock.callCount(), 0);
     next.resolve();
     await next.promise;
-    assert.deepEqual(
-      onReady.mock.calls.map((call) => call.arguments),
-      [[current]],
-    );
+    assert.deepEqual(globalThis.callArgs(onReady), [[current]]);
     assert.equal(pool.retain.mock.callCount(), 1);
     observation.dispose();
-    assert.ok(pool.counts.get("/repository") === 0);
+    assert.equal(pool.counts.get("/repository"), 0);
   });
 
   it("reuses the current observation when switching within the same repository", async (t) => {
@@ -243,10 +237,7 @@ describe("GitHub repository observation ownership", () => {
 
     await issue.switchToIssueish("owner", "repo", 2);
     assert.equal(issue.state.issueishNumber, 2);
-    assert.deepEqual(
-      pool.retain.mock.calls.map((call) => call.arguments),
-      [["/repository"]],
-    );
+    assert.deepEqual(globalThis.callArgs(pool.retain), [["/repository"]]);
     assert.equal(pool.getMatchingContext.mock.callCount(), 0);
     assert.equal(pool.counts.get("/repository"), 1);
   });
@@ -275,8 +266,8 @@ describe("GitHub repository observation ownership", () => {
     const switching = issue.switchToIssueish("next", "repo", 2);
     await globalThis.conditionPromise(() => pool.counts.get("/next") === 1);
     await issue.destroy();
-    assert.ok(pool.counts.get("/first") === 0);
-    assert.ok(pool.counts.get("/next") === 0);
+    assert.equal(pool.counts.get("/first"), 0);
+    assert.equal(pool.counts.get("/next"), 0);
     ready.resolve();
     await switching;
     assert.equal(issue.state.owner, "first");
@@ -305,14 +296,14 @@ describe("GitHub repository observation ownership", () => {
     await globalThis.conditionPromise(() => pool.counts.get("/older") === 1);
     const currentRequest = issue.switchToIssueish("latest", "repo", 3);
     await globalThis.conditionPromise(() => pool.counts.get("/latest") === 1);
-    assert.ok(pool.counts.get("/older") === 0);
+    assert.equal(pool.counts.get("/older"), 0);
     older.resolve();
     await oldRequest;
     assert.equal(issue.state.owner, "first");
     latest.resolve();
     await currentRequest;
     assert.equal(issue.state.owner, "latest");
-    assert.ok(pool.counts.get("/first") === 0);
+    assert.equal(pool.counts.get("/first"), 0);
     assert.equal(pool.counts.get("/latest"), 1);
   });
 
@@ -389,7 +380,7 @@ describe("GitHub repository observation ownership", () => {
     } finally {
       first.dispose();
       await roots.get(element)?.destroy();
-      assert.ok(pool.counts.get("/repository") === 0);
+      assert.equal(pool.counts.get("/repository"), 0);
       element.remove();
     }
   });
@@ -476,8 +467,8 @@ describe("GitHub repository observation ownership", () => {
         );
         assert.equal((await model.getBranches()).getHeadBranch().getName(), "main");
         first.dispose();
-        assert.ok(core.statusSnapshotSubscriberCount === 0);
-        assert.ok(core.refsSnapshotSubscriberCount === 0);
+        assert.equal(core.statusSnapshotSubscriberCount, 0);
+        assert.equal(core.refsSnapshotSubscriberCount, 0);
         const git = promisify(execFile);
         await git(
           lumine.config.get("git.path") || "git",

@@ -118,7 +118,7 @@ describe("GitHub tab initial presentation", () => {
     token.resolve("token");
     await flushViews(async () => {});
     expectLoading(spinner);
-    assert.ok(requests.size === 0);
+    assert.equal(requests.size, 0);
 
     remotes.resolve(new RemoteSet());
     await flushViews(async () => {});
@@ -173,7 +173,7 @@ describe("GitHub tab initial presentation", () => {
 
     assert.equal(item.element.getAttribute("aria-busy"), "false");
     assert.equal(item.element.querySelector(".github-panel-GitHubTabItem-content").hidden, false);
-    assert.ok(requests.size === 0);
+    assert.equal(requests.size, 0);
   });
 
   it("restores the complete panel before painting while reopened reads refresh in the background", async () => {

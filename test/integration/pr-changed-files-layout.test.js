@@ -204,7 +204,7 @@ describe("PR Changed Files diff layouts", () => {
       currentBuffers.every((buffer) => buffer.isDestroyed()),
       true,
     );
-    assert.ok(navigation.size === 0);
+    assert.equal(navigation.size, 0);
     assert.equal(props.refPatchController.getOr(null), null);
     assert.equal(view.destroyed, true);
   });

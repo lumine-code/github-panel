@@ -30,10 +30,7 @@ describe("GitHub optional repository setup services", () => {
       await GithubPackage.prototype.openRepositorySetup.call(owner, "openCloneDialog", options),
       "next",
     );
-    assert.deepEqual(
-      replacement.openCloneDialog.mock.calls.map((call) => call.arguments),
-      [[options]],
-    );
+    assert.deepEqual(globalThis.callArgs(replacement.openCloneDialog), [[options]]);
     assert.equal(owner.openGitPanel.mock.callCount(), 0);
     active.dispose();
     assert.equal(owner.rerender.mock.callCount(), 3);
@@ -99,23 +96,17 @@ describe("GitHub optional repository setup services", () => {
     await GithubPackage.prototype.openPublishFromContext.call(owner, {
       entries: [{ path: directory, kind: "directory" }],
     });
-    assert.deepEqual(
-      resolve.mock.calls.map((call) => call.arguments),
-      [[directory, { refresh: false }]],
-    );
-    assert.deepEqual(
-      owner.invokeRootController.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(resolve), [[directory, { refresh: false }]]);
+    assert.deepEqual(globalThis.callArgs(owner.invokeRootController), [
       [
-        [
-          "openPublishDialog",
-          {
-            localDir: directory,
-            directories: [directory],
-            pathEditable: false,
-          },
-        ],
+        "openPublishDialog",
+        {
+          localDir: directory,
+          directories: [directory],
+          pathEditable: false,
+        },
       ],
-    );
+    ]);
     assert.equal(active.mock.callCount(), 0);
   });
 

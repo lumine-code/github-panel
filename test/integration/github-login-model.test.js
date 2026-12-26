@@ -104,10 +104,7 @@ describe("GithubLoginModel", () => {
     await model.setToken(account, original);
 
     assert.equal(await model.getToken(account), "gho_next");
-    assert.deepEqual(
-      refresh.mock.calls.map((call) => call.arguments),
-      [[original]],
-    );
+    assert.deepEqual(globalThis.callArgs(refresh), [[original]]);
     assert.deepEqual(JSON.parse(await secrets.get(model.keyFor(account))), refreshed);
     model.destroy();
   });

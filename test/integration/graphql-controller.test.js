@@ -243,7 +243,7 @@ describe("native GraphQL data views", () => {
       response({ removeReaction: { subject: { id: "comment", reactionGroups: [] } } }),
     );
     await flushViews(() => removed);
-    assert.ok(element.querySelectorAll(".github-panel-EmojiReactions-group.selected").length === 0);
+    assert.equal(element.querySelectorAll(".github-panel-EmojiReactions-group.selected").length, 0);
   });
 
   it("passes a query environment through callbacks owned by a nested data view", async () => {

@@ -1,8 +1,9 @@
-/** @babel */
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/branch.test.js.
-import Branch, { nullBranch } from "../../lib/models/branch.js";
+const { default: Branch, nullBranch } = require("../../lib/models/branch.js");
 
 describe("Branch", () => {
   it("creates a branch with no upstream", () => {

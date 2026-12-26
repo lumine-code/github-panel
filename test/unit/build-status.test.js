@@ -1,12 +1,13 @@
-/** @babel */
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/build-status.test.js.
-import {
+const {
   buildStatusFromStatusContext,
   buildStatusFromCheckResult,
   combineBuildStatuses,
-} from "../../lib/models/build-status.js";
+} = require("../../lib/models/build-status.js");
 
 describe("BuildStatus", () => {
   it("interprets an EXPECTED status context", () => {

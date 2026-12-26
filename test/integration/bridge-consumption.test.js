@@ -1,7 +1,6 @@
 /** @babel */
 import { describe, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
 import { createRequire } from "node:module";
 import { setDiffService, getDiffService } from "../../lib/diff-service.js";
 import GithubPackage from "../../lib/github-package.js";
@@ -46,11 +45,7 @@ describe("github-panel diff service consumption", () => {
       commands["github-panel:create-repository"].description,
       "Create a repository on GitHub and clone it to a new local folder.",
     );
-    assert.ok(
-      packageInstance.invokeRootController.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["openCreateDialog"]),
-      ),
-    );
+    globalThis.assertCalledWith(packageInstance.invokeRootController, "openCreateDialog");
   });
 
   it("loads every rewired module without reaching into git-panel internals", () => {

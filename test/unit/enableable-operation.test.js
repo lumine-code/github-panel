@@ -1,11 +1,12 @@
-/** @babel */
-import { describe, beforeEach, it } from "node:test";
-import assert from "node:assert/strict";
+"use strict";
+
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Ported from pulsar-edit/github test/models/enableable-operation.test.js.
 // The upstream "does not toggle state if the state has been redundantly toggled"
 // case relies on an intricate (and apparently mis-wired) async-render race and is
 // omitted rather than ported unfaithfully.
-import EnableableOperation from "../../lib/models/enableable-operation.js";
+const { default: EnableableOperation } = require("../../lib/models/enableable-operation.js");
 
 class ComponentLike {
   constructor() {

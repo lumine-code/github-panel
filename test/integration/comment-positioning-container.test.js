@@ -47,7 +47,7 @@ describe("comment position snapshots", () => {
   it("removes paths whose last comment thread disappeared", () => {
     state = reconcile(state, threadsAt(path, [1]));
     state = reconcile(state, []);
-    assert.ok(state.translationsByFile.size === 0);
+    assert.equal(state.translationsByFile.size, 0);
   });
 
   it("recomputes new comment positions with the same patch and local diff objects", () => {
@@ -99,7 +99,7 @@ describe("comment position snapshots", () => {
     });
     const hiddenDigest = translation.digest;
     assert.equal(translation.removed, true);
-    assert.ok(translation.diffToFilePosition.size === 0);
+    assert.equal(translation.diffToFilePosition.size, 0);
     assert.notEqual(hiddenDigest, visibleDigest);
 
     update(translation, { getPatchForPath: () => null });
@@ -160,7 +160,7 @@ describe("comment position snapshots", () => {
     visible = false;
     assert.equal(update(translation, patch, diffs), true);
     assert.equal(translation.removed, true);
-    assert.ok(translation.diffToFilePosition.size === 0);
+    assert.equal(translation.diffToFilePosition.size, 0);
   });
 });
 
@@ -254,7 +254,7 @@ describe("comment position local diff fetching", () => {
     setProps({ commentThreads: threadsAt(nextPath, [1]) });
     assert.equal(requests[0].signal.aborted, true);
     await resolve(0);
-    assert.ok(translations().size === 0);
+    assert.equal(translations().size, 0);
     assert.deepEqual(requests[1].paths, [toNativePathSep(nextPath)]);
     await resolve(1);
     assert.equal(translations().has(toNativePathSep(nextPath)), true);
@@ -264,7 +264,7 @@ describe("comment position local diff fetching", () => {
     await resolve(0);
     assert.equal(translations().size, 1);
     setProps({ localRepository: { ...repository } });
-    assert.ok(translations().size === 0);
+    assert.equal(translations().size, 0);
     assert.equal(requests.length, 1);
     await Promise.resolve();
     assert.equal(requests.length, 2);
@@ -282,7 +282,7 @@ describe("comment position local diff fetching", () => {
       assert.equal(requests[1].signal.aborted, true);
       assert.deepEqual(requests[2].paths, [nativePath, toNativePathSep(other)]);
       await resolve(1);
-      assert.ok(translations().size === 0);
+      assert.equal(translations().size, 0);
       await resolve(2);
       assert.equal(translations().size, 2);
       container.willDestroy();
@@ -343,7 +343,7 @@ describe("working-tree comment diff batches", () => {
         signal,
       });
       assert.deepEqual(
-        core.getDiff.mock.calls.map((call) => call.arguments).map(([options]) => options.paths),
+        globalThis.callArgs(core.getDiff).map(([options]) => options.paths),
         [[largePath, smallPath], [largePath], [smallPath]],
       );
       assert.partialDeepStrictEqual(core.getDiff.mock.calls.at(-1).arguments[0], {

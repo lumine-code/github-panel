@@ -114,8 +114,9 @@ describe("review patch previews", () => {
       container.querySelector('button[title="Stage File"], button[title="Unstage File"]'),
       null,
     );
-    assert.ok(
-      container.querySelectorAll(".git-panel-SideBySidePatchView-sharedHeader").length === 0,
+    assert.equal(
+      container.querySelectorAll(".git-panel-SideBySidePatchView-sharedHeader").length,
+      0,
     );
     const oldBuffer = editors.old.getBuffer();
     const newBuffer = editors.new.getBuffer();

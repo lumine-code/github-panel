@@ -100,9 +100,8 @@ describe("GitHub commit navigation into the Git panel", () => {
     const open = t.mock.method(lumine.workspace, "open", () => {});
     await view.openCommit({ sha: "inactive-provider-commit" });
     assert.equal(open.mock.callCount(), 0);
-    assert.deepEqual(
-      warning.mock.calls.map((call) => call.arguments),
-      [["Enable Git Panel to view this local commit."]],
-    );
+    assert.deepEqual(globalThis.callArgs(warning), [
+      ["Enable Git Panel to view this local commit."],
+    ]);
   });
 });

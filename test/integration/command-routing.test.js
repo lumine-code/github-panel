@@ -70,10 +70,9 @@ describe("GitHub command routing and availability", () => {
     const invalidate = t.mock.method(lumine.commands, "invalidateAvailability");
     const render = t.mock.method(a.view, "invalidate", () => {});
     buffer.setText("draft");
-    assert.deepEqual(
-      invalidate.mock.calls.map((call) => call.arguments),
-      [[{ target: a.view.rootHolder.getOr(null) }]],
-    );
+    assert.deepEqual(globalThis.callArgs(invalidate), [
+      [{ target: a.view.rootHolder.getOr(null) }],
+    ]);
     assert.equal(render.mock.callCount(), 0);
   });
 
