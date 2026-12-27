@@ -108,8 +108,14 @@ describe("github-panel lazy bootstrap", () => {
       assert.equal(typeof commands['github-panel:publish-repository'].didDispatch, 'function');
       assert.equal(opener('file:///unrelated.txt'), undefined);
       assert.equal(runtimeLoads, 0);
+      const fromPackage = Module.createRequire(${JSON.stringify(path.join(root, "lib/index.js"))});
+      const tracker = fromPackage.resolve('./controllers/tab-tracker');
+      assert.equal(require.cache[tracker], undefined);
+      assert.equal(require.cache[fromPackage.resolve('./discovery')], undefined);
+      assert.equal(require.cache[fromPackage.resolve('./items/dock-item-location')], undefined);
       const beforeToggle = scans;
       const coldPanel = commands['github-panel:toggle']();
+      assert.equal(typeof require.cache[tracker].exports, 'function');
       assert.equal(coldPanel.uri, githubUri);
       assert.equal(items.get(githubUri), coldPanel);
       assert.equal(runtimeLoads, 0);
