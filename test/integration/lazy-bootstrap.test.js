@@ -6,9 +6,7 @@ const { spawnSync } = require("node:child_process");
 describe("github-panel lazy bootstrap", () => {
   it("publishes commands and connects services before loading its runtime", () => {
     const root = path.resolve(__dirname, "../..");
-    const eventKit = require.resolve("@lumine-code/event-kit", {
-      paths: [lumine.application.getResourcePath()],
-    });
+    const runtimeApi = path.join(lumine.application.getResourcePath(), "exports", "lumine.js");
     const result = spawnSync(
       process.execPath,
       [
@@ -16,9 +14,9 @@ describe("github-panel lazy bootstrap", () => {
         `
       const assert = require('node:assert/strict');
       const Module = require('node:module');
-      const api = require(${JSON.stringify(eventKit)});
+      const api = require(${JSON.stringify(runtimeApi)});
       let runtimeLoads = 0, activations = 0, invocations = 0, connected = null, retireOnConnect = false;
-      let repositorySetup = null, treeSelection = null;
+      let repositorySetup = null, treeProviders, refreshes = 0;
       const githubUri = 'lumine-github://dock-item/github';
       const items = new Map();
       let added, afterPaint, scans = 0;
@@ -28,6 +26,7 @@ describe("github-panel lazy bootstrap", () => {
           assert.equal(context.entryPointsRegistered, true);
           assert.equal(context.marker, 'context');
           assert.equal(context.afterPaint, activations === 0);
+          treeProviders = context.treeProviders;
           
           this.activated = true;
           activations++;
@@ -37,10 +36,6 @@ describe("github-panel lazy bootstrap", () => {
         consumeRepositorySetup(service) {
           repositorySetup = service;
           return new api.Disposable(() => { if (repositorySetup === service) repositorySetup = null; });
-        }
-        consumeTreeViewSelection(service) {
-          treeSelection = service;
-          return new api.Disposable(() => { if (treeSelection === service) treeSelection = null; });
         }
         consumeDiff(service) {
           connected = service;
@@ -75,7 +70,7 @@ describe("github-panel lazy bootstrap", () => {
         repositories: { getActiveRepositoryContext: () => ({workingDirectory: 'current', pinned: true}) },
         window: {confirm() {}, getInitialPaths() {}},
         getConfigDirPath: () => '/unused',
-        commands: {add(_selector, entries) {
+        commands: {invalidateAvailability() {refreshes++;}, add(_selector, entries) {
           commands = entries; registrations++;
           return new api.Disposable(() => registrations--);
         }},
@@ -100,9 +95,18 @@ describe("github-panel lazy bootstrap", () => {
       main.initialize();
       main.activate({marker: 'context'});
       const lease = main.consumeGitPanel({ marker: true }); const diff = main.consumeDiff({ marker: true });
-      const setupProvider = {marker: 'setup'}, selectionProvider = {marker: 'selection'};
+      const setupProvider = {marker: 'setup'};
+      let reads = 0;
+      const selectionProvider = {getSelectionSnapshot(){reads++;return {entries:[]}}};
       const setupLease = main.consumeRepositorySetup(setupProvider);
       const selectionLease = main.consumeTreeViewSelection(selectionProvider);
+      const retainedTreeConsumer = main.consumeTreeViewSelection.bind(main);
+      const duplicate = main.consumeTreeViewSelection(selectionProvider);
+      duplicate.dispose();
+      assert.equal(refreshes, 1);
+      const publish = commands['github-panel:publish-repository'];
+      assert.ok(publish.isAvailable({target:{closest: () => true}}));
+      assert.equal(reads, 1);
       assert.equal(runtimeLoads, 0);
       assert.equal(registrations, 1);
       assert.equal(typeof commands['github-panel:publish-repository'].didDispatch, 'function');
@@ -140,10 +144,14 @@ describe("github-panel lazy bootstrap", () => {
       assert.equal(invocations, 1);
       assert.equal(registrations, 1);
       assert.equal(repositorySetup, setupProvider);
-      assert.equal(treeSelection, selectionProvider);
+      assert.equal(treeProviders.current, selectionProvider);
+      const other = main.consumeTreeViewSelection({});
+      assert.notEqual(treeProviders.current, selectionProvider);
+      other.dispose();
+      assert.equal(treeProviders.current, selectionProvider);
       setupLease.dispose(); selectionLease.dispose();
       assert.equal(repositorySetup, null);
-      assert.equal(treeSelection, null);
+      assert.equal(treeProviders.current, undefined);
       items.clear();
       retireOnConnect = true; main.consumeDiff({marker: 'retired'}); assert.equal(connected, null); retireOnConnect = false;
       (async () => {
@@ -153,7 +161,15 @@ describe("github-panel lazy bootstrap", () => {
         main.activate({marker: 'context'});
         assert.equal(runtimeLoads, 1);
         assert.equal(activations, 2);
+        const fresh = {marker: 'fresh'};
+        const activeTreeLease = main.consumeTreeViewSelection(fresh);
+        const lateLease = retainedTreeConsumer(selectionProvider);
+        assert.equal(treeProviders.current, fresh);
+        lateLease.dispose();
+        assert.equal(treeProviders.current, fresh);
+        activeTreeLease.dispose();
         await main.deactivate();
+        assert.equal(treeProviders.current, undefined);
         assert.equal(registrations, 0);
       })().catch(error => { console.error(error); process.exitCode = 1; });
     `,

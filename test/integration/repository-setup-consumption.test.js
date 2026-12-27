@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { ServiceSelection } from "lumine";
 import GithubPackage from "../../lib/github-package.js";
 import path from "node:path";
 import os from "node:os";
@@ -70,14 +71,19 @@ describe("GitHub optional repository setup services", () => {
   });
 
   it("drops exactly the retiring tree selection edge", () => {
-    const owner = {};
-    const previous = GithubPackage.prototype.consumeTreeViewSelection.call(owner, { id: "old" });
+    const owner = Object.create(GithubPackage.prototype);
+    owner.treeProviders = new ServiceSelection();
+    const previous = owner.consumeTreeViewSelection({ id: "old" });
     const selection = { id: "current" };
-    const current = GithubPackage.prototype.consumeTreeViewSelection.call(owner, selection);
+    const current = owner.consumeTreeViewSelection(selection);
     previous.dispose();
+    assert.equal(owner.treeSelection, selection);
+    const newer = owner.consumeTreeViewSelection({ id: "newer" });
+    newer.dispose();
     assert.equal(owner.treeSelection, selection);
     current.dispose();
     assert.equal(owner.treeSelection, null);
+    owner.treeProviders.dispose();
   });
 
   it("opens publication for its captured directory without following the pinned repository", async (t) => {
