@@ -112,23 +112,32 @@ describe("GitHub core repository projections", () => {
         return pending.promise;
       },
     }));
-    t.mock.method(lumine.repositories, "getRepositories", () => repositories);
+    const listing = t.mock.method(lumine.repositories, "getRepositories", () => repositories);
     const first = new AbortController();
     const second = new AbortController();
     const lookup = (signal) => pool.getMatchingContext("github.com", "owner", "repo", { signal });
-    const a = lookup(first.signal);
-    const b = lookup(second.signal);
-    assert.equal(reads.length, 5);
-    first.abort();
-    assert.equal((await a).getRepository(), pool.getAbsentRepository());
-    assert.ok(reads.every((signal) => !signal.aborted));
-    second.abort();
-    assert.equal((await b).getRepository(), pool.getAbsentRepository());
-    assert.ok(reads.every((signal) => signal.aborted));
-    pending.resolve([]);
-    await globalThis.flushMicrotasks();
-    assert.equal(reads.length, 5);
-    assert.equal(pool.contexts.size, 0);
+    try {
+      const a = lookup(first.signal);
+      const b = lookup(second.signal);
+      assert.equal(reads.length, 5);
+      first.abort();
+      assert.equal((await a).getRepository(), pool.getAbsentRepository());
+      assert.ok(reads.every((signal) => !signal.aborted));
+      second.abort();
+      assert.equal((await b).getRepository(), pool.getAbsentRepository());
+      assert.ok(reads.every((signal) => signal.aborted));
+      pending.resolve([]);
+      await globalThis.flushMicrotasks();
+      assert.equal(reads.length, 5);
+      assert.equal(pool.contexts.size, 0);
+    } finally {
+      // The global workspace reset also picks its default repository. Keep
+      // these discovery-only doubles scoped to the requests under test.
+      listing.mock.restore();
+      first.abort();
+      second.abort();
+      pending.resolve([]);
+    }
   });
 
   it("checks the registry again before accepting a result and never binds the retired core", async (t) => {
