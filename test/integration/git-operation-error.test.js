@@ -16,7 +16,7 @@ describe("Git operation error notifications", () => {
         "Unable to pull",
         {
           detail,
-          dismissable: true,
+          persistent: true,
         },
       ],
     ]);
@@ -33,7 +33,7 @@ describe("Git operation error notifications", () => {
         "Unable to push",
         {
           detail: "<b>literal stderr</b>",
-          dismissable: true,
+          persistent: true,
         },
       ],
     ]);

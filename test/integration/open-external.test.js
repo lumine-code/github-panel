@@ -20,7 +20,7 @@ describe("openExternal", () => {
     globalThis.assertCalledWith(
       lumine.notifications.addWarning,
       "Unable to open the GitHub link.",
-      { detail: error.message, dismissable: true },
+      { detail: error.message, persistent: true },
     );
   });
 });
