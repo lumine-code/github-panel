@@ -1623,6 +1623,17 @@ pre.github-panel-Message-description {
   display: inline-flex;
   font-size: 90%;
 }
+.github-panel-PrStatuses-list-item--checkRun .github-panel-PrStatuses-list-item-context {
+  min-width: 0;
+}
+.github-panel-PrStatuses-list-item-summary.github-panel-DotComMarkdownHtml--math {
+  display: inline-block;
+  max-width: 100%;
+}
+.github-panel-PrStatuses-list-item-summary .lumine-math-inline > svg {
+  max-width: 100%;
+  height: auto;
+}
 .github-panel-PrStatuses-list-item-details-link {
   margin-left: 0.5em;
   color: var(--accent-link-color);

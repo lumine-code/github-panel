@@ -40,6 +40,8 @@ Commands available in `.github-panel-Reviews`:
 
 ## Usage
 
+The Build Status tab renders TeX equations in check run summaries with Lumine's local MathJax renderer. Use `$x^2$` inline, `$$` above and below a displayed equation or a fenced `math` block. Issue descriptions, pull request descriptions and review comments keep GitHub's own formatting.
+
 Create GitHub Repository creates an empty repository on GitHub and clones it locally. Publish Repository on GitHub uses the selected Tree View folder when the tree has focus, or the path of the center document, including notebooks and other file-backed views. A selected file uses its containing folder; a folder inside an existing Git repository uses that repository's root. Several selected folders require choosing one in the dialog. With no path, choose the local folder manually. Publishing initializes a folder when needed, adds the new GitHub remote and pushes existing commits; it never creates a commit, and a repository without commits is left ready for its first commit and push.
 
 Review drafts retain their complete source while editing. Posting accepts up to 65,536 UTF-16 units per comment; repository names, remote names and URLs accept 4,096 units, and local paths accept 32,768. Oversized fields show an error and disable submission until shortened. Collapsing a review preserves its draft, and a failed or superseded submission never replaces a newer edit.
