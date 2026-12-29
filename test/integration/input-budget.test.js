@@ -54,6 +54,46 @@ describe("GitHub complete form input budgets", () => {
     assert.equal(view.buffer.getLength(), 65537);
   });
 
+  it("allocates only edited drafts and updates comment controls only at the input limit", (t) => {
+    const loaded = require("../../lib/views/actionable-review-view");
+    const { TextBuffer } = require("lumine");
+    const retain = t.mock.method(TextBuffer.prototype, "retain");
+    view = createViewModel(loaded.default || loaded, {
+      originalContent: { id: "comment", body: "original" },
+    });
+    assert.equal(retain.mock.callCount(), 0);
+    const draft = view.buffer;
+    assert.equal(draft.getText(), "original");
+    const invalidate = t.mock.method(view, "invalidate");
+    for (let i = 0; i < 20; i++) draft.append("x");
+    assert.equal(invalidate.mock.callCount(), 0);
+    draft.setText("x".repeat(65537));
+    draft.append("x");
+    assert.equal(invalidate.mock.callCount(), 1);
+    draft.setText("shortened");
+    assert.equal(invalidate.mock.callCount(), 2);
+    view.didUpdate(view.props, { editing: true });
+    assert.equal(draft.isDestroyed(), true);
+    assert.equal(view.buffer.getText(), "original");
+  });
+
+  it("preserves edits made while an earlier cancellation confirmation is pending", async () => {
+    const loaded = require("../../lib/views/actionable-review-view");
+    const confirmation = Promise.withResolvers();
+    view = createViewModel(loaded.default || loaded, {
+      originalContent: { id: "comment", body: "original" },
+      confirm: () => confirmation.promise,
+    });
+    view.state.editing = true;
+    view.buffer.setText("draft");
+    const cancel = view.onCancel();
+    view.buffer.setText("newer draft");
+    confirmation.resolve(0);
+    await cancel;
+    assert.equal(view.state.editing, true);
+    assert.equal(view.buffer.getText(), "newer draft");
+  });
+
   it("preserves a newer draft when an older update fails", async () => {
     const loaded = require("../../lib/views/actionable-review-view");
     let reject;

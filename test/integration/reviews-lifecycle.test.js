@@ -108,6 +108,51 @@ describe("native review thread ownership", () => {
     element.remove();
   });
 
+  it("keeps a hidden review jump until the requested thread can be shown", async (t) => {
+    const thread = element.querySelector(".github-panel-Review");
+    const reveal = t.mock.method(thread, "scrollIntoView", () => {});
+    element.style.display = "none";
+    props = { ...props, scrollToThreadID: "thread" };
+    await flushViews(() => host.update(h(ReviewsView, props)));
+    assert.equal(reveal.mock.callCount(), 0);
+    element.style.display = "";
+    await globalThis.waitForFrames(() => reveal.mock.callCount() > 0);
+    assert.deepEqual(globalThis.callArgs(reveal), [[{ block: "nearest", container: "nearest" }]]);
+    await flushViews(() => host.update(h(ReviewsView, props)));
+    assert.equal(reveal.mock.callCount(), 1);
+  });
+
+  it("drops removed collapsed thread handles and cancels an obsolete reveal", async (t) => {
+    const thread = element.querySelector(".github-panel-Review");
+    const reveal = t.mock.method(thread, "scrollIntoView", () => {});
+    element.style.display = "none";
+    props = { ...props, scrollToThreadID: "thread" };
+    await flushViews(() => host.update(h(ReviewsView, props)));
+    assert.equal(view.threadHolders.size, 1);
+    props = { ...props, scrollToThreadID: null, commentThreads: [] };
+    await flushViews(() => host.update(h(ReviewsView, props)));
+    assert.equal(view.threadHolders.size, 0);
+    element.style.display = "";
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    assert.equal(reveal.mock.callCount(), 0);
+  });
+
+  it("shows a resolved thread when its resolver is no longer available", async () => {
+    props = {
+      ...props,
+      threadIDsOpen: new Set(["thread"]),
+      commentThreads: props.commentThreads.map(({ thread, comments }) => ({
+        thread: { ...thread, isResolved: true, resolvedBy: null },
+        comments,
+      })),
+    };
+    await flushViews(() => host.update(h(ReviewsView, props)));
+    const text = element.querySelector(".github-panel-Review-resolvedText").textContent;
+    assert.ok(text.includes("resolved"));
+    assert.ok(!text.includes("@"));
+  });
+
   it("mounts replies on demand and preserves their draft across collapse", async () => {
     assert.equal(element.querySelector("lumine-text-editor"), null);
     await flushViews(() => props.showThreadID("thread"));
