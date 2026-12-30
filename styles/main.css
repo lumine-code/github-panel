@@ -2174,7 +2174,7 @@ pre.github-panel-Message-description {
     var(--base-background-color) 66%,
     var(--tool-panel-background-color)
   );
-  box-shadow: 0;
+  box-shadow: none;
   transition:
     border-color 0.5s,
     box-shadow 0.5s;
