@@ -22,6 +22,11 @@ describe("github-panel lazy bootstrap", () => {
       let added, afterPaint, scans = 0;
       const createHost = ({uri}) => ({ uri, getURI: () => uri });
       class Runtime {
+        static async prepareDock(current) {
+          assert.ok(current());
+          await new Promise(resolve => setImmediate(resolve));
+          assert.ok(current());
+        }
         activate(context) {
           assert.equal(context.entryPointsRegistered, true);
           assert.equal(context.marker, 'context');
@@ -124,37 +129,39 @@ describe("github-panel lazy bootstrap", () => {
       assert.equal(items.get(githubUri), coldPanel);
       assert.equal(runtimeLoads, 0);
       assert.equal(typeof afterPaint, 'function');
-      afterPaint();
-      assert.equal(scans, beforeToggle);
-      assert.equal(runtimeLoads, 1);
-      assert.equal(activations, 1);
-      const issueUri = 'lumine-github://issueish/github.com/lumine-code/lumine/1?workdir=';
-      assert.deepEqual(opener(issueUri), {kind: 'issueish', uri: issueUri});
-      assert.equal(runtimeLoads, 1);
-      assert.equal(activations, 1);
-      const reviewsUri = 'lumine-github://reviews/github.com/lumine-code/lumine/1?workdir=';
-      assert.equal(opener(reviewsUri).uri, reviewsUri);
-      assert.equal(activations, 1);
-      
-      assert.equal(commands['github-panel:show-rate-limit'].description.length > 0, true);
-      lease.dispose();
-      commands['github-panel:show-rate-limit'].didDispatch();
-      assert.equal(runtimeLoads, 1);
-      assert.equal(activations, 1);
-      assert.equal(invocations, 1);
-      assert.equal(registrations, 1);
-      assert.equal(repositorySetup, setupProvider);
-      assert.equal(treeProviders.current, selectionProvider);
-      const other = main.consumeTreeViewSelection({});
-      assert.notEqual(treeProviders.current, selectionProvider);
-      other.dispose();
-      assert.equal(treeProviders.current, selectionProvider);
-      setupLease.dispose(); selectionLease.dispose();
-      assert.equal(repositorySetup, null);
-      assert.equal(treeProviders.current, undefined);
-      items.clear();
-      retireOnConnect = true; main.consumeDiff({marker: 'retired'}); assert.equal(connected, null); retireOnConnect = false;
+      const preparing = afterPaint();
+      assert.equal(activations, 0);
       (async () => {
+        await preparing;
+        assert.equal(scans, beforeToggle);
+        assert.equal(runtimeLoads, 1);
+        assert.equal(activations, 1);
+        const issueUri = 'lumine-github://issueish/github.com/lumine-code/lumine/1?workdir=';
+        assert.deepEqual(opener(issueUri), {kind: 'issueish', uri: issueUri});
+        assert.equal(runtimeLoads, 1);
+        assert.equal(activations, 1);
+        const reviewsUri = 'lumine-github://reviews/github.com/lumine-code/lumine/1?workdir=';
+        assert.equal(opener(reviewsUri).uri, reviewsUri);
+        assert.equal(activations, 1);
+
+        assert.equal(commands['github-panel:show-rate-limit'].description.length > 0, true);
+        lease.dispose();
+        commands['github-panel:show-rate-limit'].didDispatch();
+        assert.equal(runtimeLoads, 1);
+        assert.equal(activations, 1);
+        assert.equal(invocations, 1);
+        assert.equal(registrations, 1);
+        assert.equal(repositorySetup, setupProvider);
+        assert.equal(treeProviders.current, selectionProvider);
+        const other = main.consumeTreeViewSelection({});
+        assert.notEqual(treeProviders.current, selectionProvider);
+        other.dispose();
+        assert.equal(treeProviders.current, selectionProvider);
+        setupLease.dispose(); selectionLease.dispose();
+        assert.equal(repositorySetup, null);
+        assert.equal(treeProviders.current, undefined);
+        items.clear();
+        retireOnConnect = true; main.consumeDiff({marker: 'retired'}); assert.equal(connected, null); retireOnConnect = false;
         await main.deactivate();
         assert.equal(registrations, 0);
         assert.equal(opener, null);

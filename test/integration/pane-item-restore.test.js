@@ -61,6 +61,34 @@ describe("GitHub pane item restoration", () => {
     assert.equal(document.activeElement, focused);
   });
 
+  it("retires a pending GitHub tab between loads and hydrates a new request", async (t) => {
+    let paint;
+    t.mock.method(lumine.views, "afterNextPaint", (callback) => {
+      paint = callback;
+      return new Disposable();
+    });
+    await lumine.packages.startPackage(PACKAGE_PATH);
+    const { default: GitHubPackage } = requireCurrent("../../lib/github-package");
+    const activate = t.mock.method(GitHubPackage.prototype, "activate");
+    const target = lumine.workspace.getElement();
+    await lumine.commands.dispatch(target, "github-panel:toggle-focus");
+    const pane = lumine.workspace.paneForURI(GITHUB_URI);
+    const first = pane.itemForURI(GITHUB_URI);
+    const start = paint();
+    assert.equal(activate.mock.callCount(), 0);
+    await pane.destroyItem(first, true);
+    await start;
+    assert.ok((await first.whenHydrated()) === null, "never mounts the closed tab");
+    assert.equal(activate.mock.callCount(), 0);
+
+    await lumine.commands.dispatch(target, "github-panel:toggle-focus");
+    const second = lumine.workspace.getPaneItemForURI(GITHUB_URI);
+    assert.ok(second && second !== first, "opens a new GitHub tab");
+    await paint();
+    assert.ok(await second.whenHydrated());
+    assert.equal(activate.mock.callCount(), 1);
+  });
+
   for (const runtimeLoaded of [false, true]) {
     it(`replaces a deferred GitHub renderer failure with an error (runtime loaded: ${runtimeLoaded})`, async (t) => {
       let paint;
