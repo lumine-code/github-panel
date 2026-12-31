@@ -1144,6 +1144,8 @@ svg.github-panel-IssueishList-item--status circle {
 .github-panel-Spinner {
   position: relative;
   display: inline-block;
+  /* Keep the rotating square's corners out of the parent scroll range. */
+  overflow: clip;
   vertical-align: middle;
   width: 2em;
   height: 2em;
@@ -1716,17 +1718,25 @@ pre.github-panel-Message-description {
 .github-panel-PrTimeline .commit .commit-author {
   position: absolute;
   display: flex;
+  /* Keep the headline clickable behind the collapsed stack. On hover
+     the author group bridges the gaps between the expanded avatars. */
+  pointer-events: none;
+}
+.github-panel-PrTimeline .commit .commit-author:hover {
+  pointer-events: auto;
 }
 .github-panel-PrTimeline .commit .author-avatar {
   position: relative;
-  margin-right: -16px;
+  pointer-events: auto;
+  flex: none;
+  margin-right: 1px;
   width: 20px;
   height: 20px;
   border-radius: var(--ui-border-radius);
   background-color: color-mix(in srgb, var(--text-color) 15%, var(--base-background-color));
   box-shadow: 1px 0 var(--base-background-color);
   overflow: hidden;
-  transition: margin 0.12s cubic-bezier(0.5, 0.1, 0, 1);
+  transition: translate 0.12s cubic-bezier(0.5, 0.1, 0, 1);
 }
 .github-panel-PrTimeline .commit .author-avatar > img {
   display: block;
@@ -1738,10 +1748,12 @@ pre.github-panel-Message-description {
 }
 .github-panel-PrTimeline .commit .author-avatar:nth-child(2) {
   z-index: 2;
+  translate: -17px;
   opacity: 0.7;
 }
 .github-panel-PrTimeline .commit .author-avatar:nth-child(3) {
   z-index: 1;
+  translate: -34px;
   opacity: 0.4;
 }
 .github-panel-PrTimeline .commit .author-avatar:nth-child(n + 4) {
@@ -1752,9 +1764,11 @@ pre.github-panel-Message-description {
   box-shadow: none;
 }
 .github-panel-PrTimeline .commit .commit-author:hover .author-avatar {
-  display: inline-block;
-  margin-right: 1px;
+  translate: none;
   opacity: 1;
+}
+.github-panel-PrTimeline .commit .commit-author:hover .author-avatar:nth-child(n + 4) {
+  display: block;
 }
 .github-panel-PrTimeline .commit .commit-message-headline {
   display: table-cell;
@@ -2558,6 +2572,16 @@ pre.github-panel-Message-description {
     var(--syntax-color-added) 25%,
     transparent
   );
+}
+
+/* Keep the remaining refresh time when a retained dock reopens. */
+:where(.lumine-dock-content-wrapper[inert], [data-pane-layout-inactive]) {
+  .github-panel-Spinner::after,
+  .github-panel-IssueishDetailView-headerRefreshButton.refreshing::before,
+  .github-panel-Reviews-topHeader .icon.refreshing::before,
+  .github-panel-PaneItemHost-github-panel-reviews-topHeader .icon.refreshing::before {
+    animation-play-state: paused;
+  }
 }
 
 /* Respect reduced motion while retaining visible status indicators. */

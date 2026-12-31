@@ -32,6 +32,7 @@ describe("GitHub panel theme roles", () => {
       },
     });
     container.className = "github-panel-PrTimeline";
+    container.style.cssText += ";position:fixed;left:-500px;width:300px";
     container.style.setProperty("--base-background-color", "rgb(10,20,30)");
     container.appendChild(commit.element);
 
@@ -44,6 +45,14 @@ describe("GitHub panel theme roles", () => {
       assert.ok(getComputedStyle(images[0].parentElement).boxShadow.includes("rgb(10, 20, 30)"));
       assert.equal(getComputedStyle(images[0]).boxShadow, "none");
       assert.equal(getComputedStyle(images[0]).backgroundColor, "rgba(0, 0, 0, 0)");
+      const [author, committer] = [...images].map((image) => image.parentElement);
+      assert.equal(author.offsetWidth, 20);
+      assert.equal(committer.offsetLeft - author.offsetLeft, 21);
+      assert.equal(committer.getBoundingClientRect().left - author.getBoundingClientRect().left, 4);
+      assert.equal(getComputedStyle(author.parentElement).pointerEvents, "none");
+      assert.equal(getComputedStyle(committer).pointerEvents, "auto");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      assert.equal(getComputedStyle(committer).transitionProperty, reduced ? "none" : "translate");
     } finally {
       await commit.destroy();
     }
@@ -71,6 +80,43 @@ describe("GitHub panel theme roles", () => {
     container.style.setProperty("--accent-indicator-color", "rgb(80, 100, 120)");
     assert.equal(mark().color, "rgb(80, 100, 120)");
     assert.equal(ring().borderRightColor, "rgb(80, 100, 120)");
+  });
+
+  it("keeps the rotating loading ring within the spinner's scroll range", () => {
+    container.style.cssText = "width:48px;height:48px;font-size:24px;overflow:auto";
+    const spinner = document.createElement("span");
+    spinner.className = "github-panel-Spinner";
+    spinner.style.display = "block";
+    container.append(spinner);
+    assert.equal(spinner.offsetWidth, 48);
+    assert.equal(spinner.offsetHeight, 48);
+    const rings = spinner.getAnimations({ subtree: true });
+    assert.equal(rings.length, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2);
+    for (const ring of rings) ring.pause();
+    for (const time of [0, 500, 1000, 1500, 48500]) {
+      for (const ring of rings) ring.currentTime = time;
+      assert.equal(container.scrollWidth, container.clientWidth);
+      assert.equal(container.scrollHeight, container.clientHeight);
+    }
+  });
+
+  it("pauses loading and refresh while the containing dock is collapsed", () => {
+    container.className = "lumine-dock-content-wrapper";
+    container.innerHTML =
+      '<span class="github-panel-Spinner"></span><div class="github-panel-Reviews-topHeader"><button class="icon icon-repo-sync refreshing"></button></div>';
+    const active = () =>
+      container.getAnimations({ subtree: true }).filter((a) => a.playState === "running");
+    const before = active();
+    assert.equal(before.length, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3);
+    container.inert = true;
+    assert.equal(active().length, 0);
+    container.inert = false;
+    const after = active();
+    assert.equal(after.length, before.length);
+    assert.ok(
+      before.every((a) => after.includes(a)),
+      "resume the existing animations",
+    );
   });
 
   it("centers the loader both directly in the pane host and inside the GitHub content", async () => {
