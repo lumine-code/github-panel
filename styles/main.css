@@ -891,6 +891,8 @@ lumine-text-editor .line.github-panel-editorCommentHighlight {
 .github-panel-IssueishDetailView-issueBody {
   flex: 1;
   overflow: auto;
+  /* Match the host only when a second layer will preserve its color. */
+  background-color: rgb(from var(--base-background-color) r g b / round(down, alpha, 1));
 }
 .github-panel-IssueishDetailView-issueBody > .github-panel-DotComMarkdownHtml {
   padding: calc(var(--ui-spacing) * 2);
@@ -2046,6 +2048,7 @@ pre.github-panel-Message-description {
 .github-panel-PaneItemHost-github-panel-reviews-list {
   flex: 1 1 0;
   overflow: auto;
+  background-color: var(--dock-scroll-background-color, transparent);
 }
 .github-panel-Reviews-section,
 .github-panel-PaneItemHost-github-panel-reviews-section {
