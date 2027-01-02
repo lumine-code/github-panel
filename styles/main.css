@@ -1932,15 +1932,8 @@ pre.github-panel-Message-description {
 .github-panel-Project-lock:disabled {
   opacity: 0.5;
 }
-.github-panel-Project .icon {
-  padding: 0;
-  margin: 0;
-  line-height: 1em;
-  fill: currentColor;
-}
-.github-panel-Project .icon.icon-unlock {
-  width: 20px;
-  height: 17px;
+.github-panel-Project-lock > svg {
+  pointer-events: none;
 }
 
 /* reaction-picker.css */

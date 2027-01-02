@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import GithubTabHeaderView from "../../lib/views/github-tab-header-view.js";
 
-describe("GitHub repository selector wheel input", () => {
+describe("GitHub repository selector", () => {
   const workdirs = ["one", "two", "three"].map((name) => path.join("projects", name));
   let view, control, changes;
 
@@ -26,6 +26,21 @@ describe("GitHub repository selector wheel input", () => {
     control.dispatchEvent(event);
     return event;
   }
+
+  it("keeps the repository button label and icon in sync when locking and unlocking", async () => {
+    const button = view.element.querySelector(".github-panel-Project-lock");
+    for (const contextLocked of [false, true, false]) {
+      await view.update({ ...view.props, contextLocked });
+      const svg = button.querySelector("svg");
+      const icon = lumine.icons.getSvgData(contextLocked ? "lock" : "unlock");
+      assert.equal(svg.querySelector("path").getAttribute("d"), icon.d);
+      assert.equal(svg.getAttribute("aria-hidden"), "true");
+      assert.equal(
+        button.getAttribute("aria-label"),
+        contextLocked ? "Change repository with the dropdown" : "Follow the active pane item",
+      );
+    }
+  });
 
   it("leaves horizontal and zero movement alone", () => {
     for (const options of [{}, { deltaX: 120 }, { deltaX: 120, shiftKey: true }]) {
