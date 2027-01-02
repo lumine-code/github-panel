@@ -1156,8 +1156,8 @@ svg.github-panel-IssueishList-item--status circle {
   display: inline-block;
   width: inherit;
   height: inherit;
-  content: "\f008";
-  font-family: "Octicons Regular";
+  content: var(--icon-glyph-octoface);
+  font-family: var(--icon-glyph-font);
   font-weight: normal;
   font-style: normal;
   line-height: 2;

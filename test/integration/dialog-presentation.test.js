@@ -62,6 +62,7 @@ describe("GitHub issue dialog presentation", () => {
     assert.equal(form.closest("lumine-panel").classList.contains("dialog-panel"), true);
     assert.equal(cancel.textContent, "Cancel");
     assert.equal(accept.textContent, "Open Issue or Pull Request");
+    assert.ok(accept.matches(".icon.icon-git-pull-request"), "Use the bundled pull request glyph");
     assert.equal(getComputedStyle(cancel.parentElement).flexDirection, "row");
     input.focus();
     await lumine.commands.dispatch(input, "core:focus-next");

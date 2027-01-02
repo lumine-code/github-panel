@@ -32,7 +32,7 @@ describe("GitHub repository selector", () => {
     for (const contextLocked of [false, true, false]) {
       await view.update({ ...view.props, contextLocked });
       const svg = button.querySelector("svg");
-      const icon = lumine.icons.getData(contextLocked ? "padlock" : "unlock");
+      const icon = lumine.icons.getData(contextLocked ? "lock" : "unlock", { set: "svg" });
       assert.equal(svg.querySelector("path").getAttribute("d"), icon.d);
       assert.equal(svg.getAttribute("aria-hidden"), "true");
       assert.equal(
